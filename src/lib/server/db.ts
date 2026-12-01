@@ -67,7 +67,10 @@ export async function insertCase(row: Omit<CaseRow, "public_a" | "public_b">): P
   return saved;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getCase(id: string): Promise<CaseRow | null> {
+  if (!UUID.test(id)) return null; // malformed link = not found (Postgres would 400 on a bad uuid)
   const rows = await rest(`cases?id=eq.${q(id)}&select=*`);
   return rows[0] ?? null;
 }

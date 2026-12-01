@@ -1,4 +1,5 @@
-import { Stack } from "expo-router";
+import { Pressable, Text } from "react-native";
+import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/lib/theme";
 
@@ -15,6 +16,13 @@ export default function RootLayout() {
           headerTitleStyle: { fontWeight: "700" },
           headerShadowVisible: false,
           headerBackTitle: "Voltar",
+          // Opened straight from a link (invite, shared verdict): no history to go back to, so offer home.
+          headerLeft: ({ canGoBack }) =>
+            canGoBack ? undefined : (
+              <Pressable accessibilityRole="link" onPress={() => router.replace("/")} hitSlop={12} style={{ marginRight: 12 }}>
+                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 16 }}>⚖️ Início</Text>
+              </Pressable>
+            ),
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

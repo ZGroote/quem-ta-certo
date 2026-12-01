@@ -10,8 +10,19 @@ post() { curl -s -X POST "$1" -H 'Content-Type: application/json' -d "$2"; }
 code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
 fail() { echo "FAIL: $1"; exit 1; }
 
+# Delete the cases this script creates (also on failure), so test data never shows up in the real app.
+CREATED=()
+cleanup() {
+  [ -f .env.local ] && set -a && . ./.env.local && set +a
+  for id in "${CREATED[@]}"; do
+    curl -s -o /dev/null -X DELETE "$SUPABASE_URL/rest/v1/cases?id=eq.$id" \
+      -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"
+  done
+}
+trap cleanup EXIT
+
 R=$(post "$B" '{"title":"Teste","category":"Casais","judge":"engracado","mode":"duelo","nameA":"A","nameB":"B","storyA":"SEGREDO-A"}')
-ID=$(echo "$R" | j .case.id); T=$(echo "$R" | j .inviteToken); D=$(echo "$R" | j .ownerToken)
+ID=$(echo "$R" | j .case.id); CREATED+=("$ID"); T=$(echo "$R" | j .inviteToken); D=$(echo "$R" | j .ownerToken)
 
 curl -s "$B/$ID" | grep -q SEGREDO && fail "story A leaked before verdict"
 [ "$(curl -s "$B/$ID" | j .canAnswer)" = "false" ] || fail "canAnswer without token"
@@ -29,7 +40,7 @@ curl -s "$BASE/api/public?sort=recentes" | grep -q "$ID" || fail "public list mi
 curl -s "$BASE/api/public" | grep -q SEGREDO && fail "public list leaks stories"
 
 RQ=$(post "$B" '{"title":"Rapido","category":"Amigos","judge":"serio","mode":"rapido","nameA":"A","nameB":"B","storyA":"x","storyB":"y"}')
-RID=$(echo "$RQ" | j .case.id); RD=$(echo "$RQ" | j .ownerToken)
+RID=$(echo "$RQ" | j .case.id); CREATED+=("$RID"); RD=$(echo "$RQ" | j .ownerToken)
 [ "$(code -X POST "$B/$RID/publish" -H 'Content-Type: application/json' -d "{\"dono\":\"$RD\",\"public\":true}")" = "400" ] || fail "rapido case publishable"
 
 [ "$(code -X POST "$B/$ID/vote" -H 'Content-Type: application/json' -d '{"side":"a"}')" = "401" ] || fail "anonymous vote"
@@ -37,4 +48,5 @@ RID=$(echo "$RQ" | j .case.id); RD=$(echo "$RQ" | j .ownerToken)
 [ "$(code "$BASE/api/admin")" = "401" ] || fail "anonymous admin"
 [ "$(code "$BASE/api/me")" = "401" ] || fail "anonymous me"
 post "$B" '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
+[ "$(code "$B/abc")" = "404" ] || fail "malformed id should be 404"
 echo "OK"

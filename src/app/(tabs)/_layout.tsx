@@ -5,7 +5,10 @@ import { Tabs } from "expo-router/js-tabs";
 import { colors } from "@/lib/theme";
 
 const icon = (emoji: string) => ({ focused }: { focused: boolean }) => (
-  <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
+  // decorative: the tab label is what screen readers announce
+  <Text accessible={false} aria-hidden style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>
+    {emoji}
+  </Text>
 );
 
 export default function TabsLayout() {
