@@ -1,0 +1,63 @@
+// Bottom navigation (iOS, Android and web). The middle "+" isn't a screen: it opens /novo on top.
+import { Platform, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
+import { colors } from "@/lib/theme";
+
+const icon = (emoji: string) => ({ focused }: { focused: boolean }) => (
+  <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
+);
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
+        // native adds the home-indicator inset itself; web needs explicit room for icon + label
+        tabBarStyle: {
+          backgroundColor: colors.card,
+          borderTopColor: colors.border,
+          ...(Platform.OS === "web" && { height: 68, paddingTop: 6, paddingBottom: 10 }),
+        },
+        tabBarLabelStyle: { fontWeight: "600" },
+        sceneStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icon("⚖️") }} />
+      <Tabs.Screen name="publicos" options={{ title: "Tribunal", tabBarIcon: icon("🏛️") }} />
+      <Tabs.Screen
+        name="abrir"
+        options={{
+          title: "Abrir caso",
+          tabBarAccessibilityLabel: "Abrir um caso novo",
+          tabBarIcon: () => (
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                marginTop: -14,
+                backgroundColor: colors.accentStrong,
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: `0 4px 16px ${colors.accentStrong}`,
+              }}
+            >
+              <Text style={{ color: colors.text, fontSize: 26, lineHeight: 28, fontWeight: "700" }}>+</Text>
+            </View>
+          ),
+        }}
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push("/novo");
+          },
+        }}
+      />
+      <Tabs.Screen name="historico" options={{ title: "Meus casos", tabBarIcon: icon("📜") }} />
+      <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("👤") }} />
+    </Tabs>
+  );
+}

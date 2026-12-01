@@ -1,11 +1,15 @@
 // Shared UI primitives. Keep screens built from these so the look stays consistent on iOS, Android and web.
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { useContext } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { HeaderHeightContext } from "expo-router/react-navigation";
 import { colors, radius } from "@/lib/theme";
 
 export function Screen({ children, center }: { children: React.ReactNode; center?: boolean }) {
+  // Under a stack header the header already covers the top inset; tab screens have no header.
+  const hasHeader = (useContext(HeaderHeightContext) ?? 0) > 0;
   return (
-    <SafeAreaView style={s.screen}>
+    <SafeAreaView style={s.screen} edges={hasHeader ? ["left", "right"] : ["top", "left", "right"]}>
       <View pointerEvents="none" style={s.glow} />
       <ScrollView contentContainerStyle={[s.content, center && s.center]} keyboardShouldPersistTaps="handled">
         <View style={s.column}>{children}</View>

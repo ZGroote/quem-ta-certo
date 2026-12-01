@@ -80,7 +80,20 @@ export type CaseSummary = {
   createdAt: string;
 };
 
-export type Profile = { id: string; email: string | null; displayName: string | null; isAdmin: boolean };
+export type Profile = { id: string; email: string | null; displayName: string | null; isAdmin: boolean; createdAt: string };
+
+// GET /api/me
+export type ProfileStats = {
+  abertos: number; // cases I opened
+  respondidos: number; // cases I answered as the invited side
+  vitorias: number; // judged cases where my side got > 50%
+  derrotas: number;
+  votosDados: number; // community votes I cast
+  risadas: number; // 😂 received on my public cases
+  publicados: number; // my cases in the Tribunal do Povo
+  juizFavorito: JudgeId | null;
+};
+export type MeData = { profile: Profile; stats: ProfileStats; cases: (CaseSummary & { role: Role })[] };
 
 // Device-local history entry (works without login). The token proves which side you are.
 export type HistoryEntry = { id: string; title: string; role: Role; token: string; nameA: string; nameB: string; createdAt: string };

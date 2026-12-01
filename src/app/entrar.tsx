@@ -17,7 +17,7 @@ export default function Entrar() {
   const [error, setError] = useState("");
 
   // only internal paths: an external URL in ?volta= would be an open redirect
-  const goBack = () => router.replace((volta && volta.startsWith("/") && !volta.startsWith("//") ? volta : "/perfil") as Href);
+  const goBack = () => router.replace((volta && volta.startsWith("/") && !volta.startsWith("//") ? volta : "/") as Href);
 
   // Arrived from the e-mail link: log in right away. Our own template sends ?token_hash=; Supabase's
   // default e-mail comes back with the session in the #fragment instead.

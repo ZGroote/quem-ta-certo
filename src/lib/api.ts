@@ -1,7 +1,7 @@
 // Client-side calls to our API routes. Relative URLs work on web; native resolves them via the expo-router `origin`.
 // Sends the login token when there is one (login is optional).
 import { accessToken } from "./auth";
-import type { AdminData, CaseSummary, CaseView, Profile, PublicCase, Role } from "./types";
+import type { AdminData, CaseSummary, CaseView, MeData, Profile, PublicCase, Role } from "./types";
 
 async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const token = await accessToken();
@@ -55,7 +55,9 @@ export const reportCase = (id: string, reason: string) =>
 export const fetchPublic = (sort: "engracados" | "recentes", page = 0) =>
   call<{ cases: CaseSummary[] }>(`/api/public?sort=${sort}&page=${page}`);
 
-export const fetchMe = () => call<{ profile: Profile; cases: CaseSummary[] }>("/api/me");
+export const fetchMe = () => call<MeData>("/api/me");
+
+export const deleteMe = () => call<{ ok: true }>("/api/me", { method: "DELETE" });
 
 export const updateMe = (displayName: string) =>
   call<{ profile: Profile }>("/api/me", { method: "PATCH", json: { displayName } });

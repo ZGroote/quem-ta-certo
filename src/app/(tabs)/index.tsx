@@ -3,7 +3,6 @@ import { siteMeta } from "@/lib/meta";
 import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Button, Muted, Screen, Title } from "@/components/ui";
-import { useSession } from "@/lib/auth";
 import { colors, radius } from "@/lib/theme";
 
 const BUBBLES = [
@@ -13,8 +12,6 @@ const BUBBLES = [
 ];
 
 export default function HomeScreen() {
-  const { session } = useSession();
-
   return (
     <Screen center>
       <View style={s.hero}>
@@ -38,22 +35,6 @@ export default function HomeScreen() {
       </Text>
 
       <Button label="⚖️ Abrir meu caso" onPress={() => router.push("/novo" as Href)} />
-
-      <View style={s.navRow}>
-        <View style={s.navBtn}>
-          <Button label="🏛️ Tribunal do Povo" variant="ghost" onPress={() => router.push("/publicos" as Href)} />
-        </View>
-        <View style={s.navBtn}>
-          <Button label="📜 Meus casos" variant="ghost" onPress={() => router.push("/historico" as Href)} />
-        </View>
-        <View style={s.navBtn}>
-          <Button
-            label={session ? "👤 Perfil" : "🔑 Entrar"}
-            variant="ghost"
-            onPress={() => router.push((session ? "/perfil" : "/entrar") as Href)}
-          />
-        </View>
-      </View>
 
       <Text style={s.footer}>
         Julgamentos fictícios, gerados por IA, só para entretenimento. Um produto DRTechnology
@@ -106,15 +87,6 @@ const s = StyleSheet.create({
   },
   taglineAccent: {
     color: colors.accent,
-  },
-  navRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  navBtn: {
-    flex: 1,
-    minWidth: 140,
   },
   footer: {
     color: colors.muted,
