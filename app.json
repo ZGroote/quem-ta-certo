@@ -29,7 +29,16 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0E0B16"
+        }
+      ]
     ],
     "scheme": "quemtacerto",
     "backgroundColor": "#0E0B16",

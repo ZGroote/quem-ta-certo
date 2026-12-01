@@ -1,3 +1,5 @@
+import type { GenerateMetadataFunction } from "expo-server";
+import { siteMeta } from "@/lib/meta";
 import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Button, Muted, Screen, Title } from "@/components/ui";
@@ -122,3 +124,5 @@ const s = StyleSheet.create({
     lineHeight: 18,
   },
 });
+
+export const generateMetadata: GenerateMetadataFunction = (request) => siteMeta(request);

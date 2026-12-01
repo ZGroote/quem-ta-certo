@@ -1,3 +1,5 @@
+import type { GenerateMetadataFunction } from "expo-server";
+import { siteMeta } from "@/lib/meta";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -446,3 +448,26 @@ const s = StyleSheet.create({
     gap: 8,
   },
 });
+
+// Link preview per case: the invited side sees "X te chamou", a judged case shows the score and the card phrase.
+export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
+  const id = String(params.id);
+  if (!request) return siteMeta(request);
+  try {
+    const url = new URL(request.url);
+    const t = url.searchParams.get("t");
+    const res = await fetch(`${url.origin}/api/cases/${encodeURIComponent(id)}${t ? `?t=${encodeURIComponent(t)}` : ""}`);
+    if (!res.ok) return siteMeta(request);
+    const { case: c, canAnswer } = (await res.json()) as CaseView;
+    const description =
+      c.status === "julgado" && c.verdict
+        ? `${c.nameA} ${c.verdict.pctA}% x ${100 - c.verdict.pctA}% ${c.nameB}. "${c.verdict.frase}"`
+        : canAnswer
+          ? `${c.nameA} te chamou pro julgamento! Conte a sua versão e descubra quem tá certo.`
+          : `${c.nameA} x ${c.nameB}: o julgamento está em andamento.`;
+    // never put the invite token in og:url, so a re-shared preview can't hand out the answer link
+    return siteMeta(request, { title: c.title, description, path: `/caso/${id}` });
+  } catch {
+    return siteMeta(request);
+  }
+};
