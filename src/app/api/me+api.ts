@@ -1,6 +1,7 @@
 import { count, rest, SERVICE_KEY, SUPABASE_URL, type CaseRow } from "@/lib/server/db";
 import { requireUser, type User } from "@/lib/server/auth";
 import { isReservedName } from "@/lib/server/sanitize";
+import { isPlus } from "@/lib/server/billing";
 import { HttpError, LIMITS, route, SUMMARY_COLS, text, toSummary } from "@/lib/server/cases";
 import type { JudgeId, MeData, Profile, ProfileStats } from "@/lib/types";
 
@@ -10,6 +11,8 @@ const toProfile = (u: User, createdAt = ""): Profile => ({
   displayName: u.profile.display_name,
   isAdmin: u.profile.is_admin,
   createdAt,
+  credits: u.profile.credits,
+  plus: isPlus(u.profile),
 });
 
 // GET /api/me -> MeData   (cases I opened or answered while logged in, plus my stats)

@@ -27,9 +27,23 @@ export type CaseRow = {
   votes_b?: number;
   funny_count?: number;
   report_count?: number;
+  tier?: "padrao" | "premium";
+  jury_tech_requested?: boolean;
+  jury_tech?: import("../types").JuryTechVote[] | null;
+  jury_token?: string | null;
+  jury_a?: number;
+  jury_b?: number;
 };
 
-export type ProfileRow = { id: string; display_name: string | null; is_admin: boolean; banned: boolean };
+export type ProfileRow = {
+  id: string;
+  display_name: string | null;
+  is_admin: boolean;
+  banned: boolean;
+  credits: number;
+  plan: "free" | "plus";
+  plan_until: string | null;
+};
 
 export const SUPABASE_URL = process.env.SUPABASE_URL!;
 export const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -86,4 +100,9 @@ export const completeCase = (id: string, patch: Partial<CaseRow>) => updateCase(
 export async function getProfile(id: string): Promise<ProfileRow | null> {
   const rows = await rest(`profiles?id=eq.${q(id)}&select=*`);
   return rows[0] ?? null;
+}
+
+// Postgres function call (PostgREST RPC). Errors raised in SQL come back as 4xx with the message.
+export async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
+  return rest<T>(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
 }

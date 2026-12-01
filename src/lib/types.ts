@@ -14,7 +14,39 @@ export const JUDGES = [
   { id: "sem-filtro", label: "Sem filtro", emoji: "🔥", desc: "Sincerão: fala na lata, sem rodeio." },
   { id: "dramatico", label: "Dramático", emoji: "🎭", desc: "Novela das nove: tragédia e reviravolta." },
   { id: "brasileiro", label: "Brasileiro", emoji: "🇧🇷", desc: "Tiozão do churrasco: gíria e pagode." },
+  // paid (unlock with credits, or free on the Plus plan)
+  { id: "romantico", label: "Romântico", emoji: "💘", desc: "Cupido de toga: tudo acaba em declaração.", premium: true },
+  { id: "sarcastico", label: "Sarcástico", emoji: "🙄", desc: "Ironia fina: elogia criticando.", premium: true },
 ] as const;
+export const isPremiumJudge = (id: string) => JUDGES.some((j) => j.id === id && "premium" in j && j.premium);
+
+// ---- Monetization (structure; payments run in test mode until a provider is connected) ----
+export const COSTS = { premium: 3, juryTech: 2, unlockJudge: 5 }; // in credits
+export const PLUS_MONTHLY_CREDITS = 20;
+export const PRODUCTS = [
+  { id: "creditos_5", kind: "credits", credits: 5, priceCents: 499, label: "5 créditos" },
+  { id: "creditos_15", kind: "credits", credits: 15, priceCents: 1299, label: "15 créditos", badge: "Popular" },
+  { id: "creditos_40", kind: "credits", credits: 40, priceCents: 2999, label: "40 créditos", badge: "Melhor preço" },
+  { id: "plus_mensal", kind: "plan", credits: PLUS_MONTHLY_CREDITS, priceCents: 1490, label: "Quem Tá Certo+ (mensal)" },
+] as const;
+export type ProductId = (typeof PRODUCTS)[number]["id"];
+export const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export type Tier = "padrao" | "premium";
+
+// GET /api/billing
+export type BillingInfo = {
+  credits: number;
+  plus: boolean; // active Plus plan: all judges, free júri técnico, no ads, monthly credits
+  planUntil: string | null;
+  unlockedJudges: JudgeId[];
+  testMode: boolean; // payments are simulated
+};
+
+// Júri técnico: 3 AI judges vote; majority wins.
+export type JuryTechVote = { judge: JudgeId; pctA: number; voto: Role; comentario: string };
+
+export type AppNotification = { id: number; caseId: string | null; kind: string; title: string; read: boolean; createdAt: string };
 export const MODES = [
   { id: "rapido", label: "Rápido", emoji: "⚡", hint: "Você conta os dois lados" },
   { id: "duelo", label: "Duelo", emoji: "🥊", hint: "A outra pessoa conta a versão dela" },
@@ -58,6 +90,11 @@ export type PublicCase = {
   votesA: number; // community votes (public cases only)
   votesB: number;
   funnyCount: number;
+  tier: Tier;
+  juryTech?: JuryTechVote[]; // only once judged, if it was requested
+  juryTechRequested: boolean;
+  juryA: number; // júri popular (friends with the jury link)
+  juryB: number;
 };
 
 export type Role = "a" | "b";
@@ -69,6 +106,8 @@ export type CaseView = {
   canAnswer: boolean;
   inviteToken?: string; // only for side A, to (re)share the invite
   myVote?: { side: Role | null; funny: boolean };
+  juryToken?: string; // for both sides once judged: link that lets friends vote (júri popular)
+  canJury: boolean; // viewer opened the jury link (?juri=)
 };
 
 // Item in public lists, profile and history
@@ -88,7 +127,15 @@ export type CaseSummary = {
   createdAt: string;
 };
 
-export type Profile = { id: string; email: string | null; displayName: string | null; isAdmin: boolean; createdAt: string };
+export type Profile = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  isAdmin: boolean;
+  createdAt: string;
+  credits: number;
+  plus: boolean;
+};
 
 // GET /api/me
 export type ProfileStats = {

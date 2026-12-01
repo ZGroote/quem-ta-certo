@@ -25,3 +25,17 @@ export async function addToHistory(entry: HistoryEntry) {
 // Link that reopens a case as the right side.
 export const caseHref = (e: Pick<HistoryEntry, "id" | "role" | "token">) =>
   `/caso/${e.id}?${e.role === "a" ? "dono" : "t"}=${e.token}`;
+
+// Random id kept on this device; lets friends vote once per device in the júri popular without an account.
+export async function deviceKey(): Promise<string> {
+  const K = "qtc:device";
+  try {
+    const saved = await AsyncStorage.getItem(K);
+    if (saved) return saved;
+    const fresh = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
+    await AsyncStorage.setItem(K, fresh);
+    return fresh;
+  } catch {
+    return `${Date.now()}${Math.random().toString(36).slice(2)}`.padEnd(24, "0"); // storage blocked: per-session key
+  }
+}

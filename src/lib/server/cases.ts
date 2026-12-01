@@ -62,6 +62,11 @@ export function toPublic(r: CaseRow): PublicCase {
     votesA: pub ? r.votes_a ?? 0 : 0,
     votesB: pub ? r.votes_b ?? 0 : 0,
     funnyCount: pub ? r.funny_count ?? 0 : 0,
+    tier: r.tier ?? "padrao",
+    juryTechRequested: !!r.jury_tech_requested,
+    ...(judged && r.jury_tech && { juryTech: r.jury_tech }),
+    juryA: r.jury_a ?? 0,
+    juryB: r.jury_b ?? 0,
   };
 }
 

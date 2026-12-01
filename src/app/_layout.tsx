@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="caso/[id]" options={{ title: "Julgamento" }} />
         <Stack.Screen name="entrar" options={{ title: "Entrar" }} />
         <Stack.Screen name="admin" options={{ title: "Painel admin" }} />
+        <Stack.Screen name="loja" options={{ title: "Loja" }} />
         <Stack.Screen name="termos" options={{ title: "Termos de uso" }} />
         <Stack.Screen name="privacidade" options={{ title: "Privacidade" }} />
       </Stack>

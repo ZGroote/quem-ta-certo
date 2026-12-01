@@ -1,7 +1,7 @@
 // Client-side calls to our API routes. Relative URLs work on web; native resolves them via the expo-router `origin`.
 // Sends the login token when there is one (login is optional).
 import { accessToken } from "./auth";
-import type { AdminData, CaseSummary, CaseView, MeData, Profile, PublicCase, Role } from "./types";
+import type { AdminData, AppNotification, BillingInfo, CaseSummary, CaseView, JudgeId, MeData, Profile, ProductId, PublicCase, Role, Tier } from "./types";
 
 async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const token = await accessToken();
@@ -27,10 +27,12 @@ export type NewCase = {
   nameB: string;
   storyA: string;
   storyB?: string;
+  tier?: Tier; // "premium" costs credits
+  juryTech?: boolean; // júri técnico: 3 AI judges vote (costs credits, free on Plus)
 };
 
-// Tokens: `t` = invite token (side B), `dono` = owner token (side A).
-export type CaseTokens = { t?: string; dono?: string };
+// Tokens: `t` = invite token (side B), `dono` = owner token (side A), `juri` = jury link (friends vote).
+export type CaseTokens = { t?: string; dono?: string; juri?: string };
 
 export const createCase = (body: NewCase) =>
   call<{ case: PublicCase; ownerToken: string; inviteToken?: string }>("/api/cases", { json: body });
@@ -61,6 +63,24 @@ export const deleteMe = () => call<{ ok: true }>("/api/me", { method: "DELETE" }
 
 export const updateMe = (displayName: string) =>
   call<{ profile: Profile }>("/api/me", { method: "PATCH", json: { displayName } });
+
+export const juryVote = (id: string, token: string, side: Role, voterKey: string) =>
+  call<{ juryA: number; juryB: number; mySide: Role }>(`/api/cases/${id}/jury`, { json: { token, side, voterKey } });
+
+export const fetchNotifications = () => call<{ unread: number; items: AppNotification[] }>("/api/notifications");
+
+export const markNotificationsRead = (by: { ids?: number[]; caseId?: string; all?: true }) =>
+  call<{ ok: true }>("/api/notifications", { json: by });
+
+export const fetchBilling = () => call<BillingInfo>("/api/billing");
+
+export const checkout = (product: ProductId) =>
+  call<{ purchaseId: string; testMode: boolean }>("/api/billing", { json: { action: "checkout", product } });
+
+// test mode only: simulates the payment provider confirming the purchase
+export const testPay = (purchaseId: string) => call<BillingInfo>("/api/billing", { json: { action: "test-pay", purchaseId } });
+
+export const unlockJudge = (judge: JudgeId) => call<BillingInfo>("/api/billing", { json: { action: "unlock", judge } });
 
 export const fetchAdmin = () => call<AdminData>("/api/admin");
 
