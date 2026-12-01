@@ -47,7 +47,8 @@ export async function rest<T = any>(path: string, init: RequestInit = {}): Promi
     },
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
-  return res.status === 204 ? (null as T) : res.json();
+  const body = await res.text(); // "return=minimal" writes come back with an empty body
+  return (body ? JSON.parse(body) : null) as T;
 }
 
 // Row count without fetching rows (PostgREST HEAD + count=exact).
