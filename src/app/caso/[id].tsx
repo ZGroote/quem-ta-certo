@@ -1,3 +1,6 @@
+import type { GenerateMetadataFunction } from "expo-server";
+import { siteMeta } from "@/lib/meta";
+import { getCase } from "@/lib/server/db";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Share, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -805,3 +808,25 @@ const s = StyleSheet.create({
     gap: 8,
   },
 });
+
+// Link preview per case (WhatsApp/Instagram/X). Runs on the server only: reads the case straight from the DB.
+// The invited side's link shows "X te chamou"; a judged case shows the score and the card phrase.
+export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
+  const id = String(params.id);
+  try {
+    const row = await getCase(id);
+    if (!row || row.hidden) return siteMeta(request);
+    const t = request ? new URL(request.url).searchParams.get("t") : null;
+    const v = row.verdict;
+    const description =
+      row.status === "julgado" && v
+        ? `${row.name_a} ${v.pctA}% x ${100 - v.pctA}% ${row.name_b}. "${v.frase}"`
+        : t && t === row.invite_token
+          ? `${row.name_a} te chamou pro julgamento! Conte a sua versão e descubra quem tá certo.`
+          : `${row.name_a} x ${row.name_b}: o julgamento está em andamento.`;
+    // never put tokens in og:url, so a re-shared preview can't hand out the answer link
+    return siteMeta(request, { title: row.title, description, path: `/caso/${id}` });
+  } catch {
+    return siteMeta(request);
+  }
+};

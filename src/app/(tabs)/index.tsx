@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { GenerateMetadataFunction } from "expo-server";
 import { router, type Href } from "expo-router";
-import CaseListItem from "@/components/CaseListItem";
 import { FadeIn, SectionLabel } from "@/components/motion";
 import { Button, Muted, Screen, Title } from "@/components/ui";
 import { fetchPublic } from "@/lib/api";
@@ -20,9 +19,9 @@ const BUBBLES = [
 ];
 
 const STEPS = [
-  { emoji: "1️⃣", title: "Conte sua versão", desc: "Explique a treta do seu jeito em segundos." },
-  { emoji: "2️⃣", title: "Mande o link pro outro lado", desc: "A outra pessoa conta a versão dela." },
-  { emoji: "3️⃣", title: "A IA dá o veredito", desc: "Placar, sentença e card pronto pros Stories." },
+  { emoji: "✍️", title: "Conte sua versão" },
+  { emoji: "🔗", title: "Mande o link pro outro lado" },
+  { emoji: "⚖️", title: "A IA dá o veredito" },
 ];
 
 function ChatBubble({ side, text, delay }: { side: "A" | "B"; text: string; delay: number }) {
@@ -131,32 +130,29 @@ export default function HomeScreen() {
         <SectionLabel>Como funciona</SectionLabel>
         <View style={s.stepsList}>
           {STEPS.map((step, i) => (
-            <FadeIn key={step.title} delay={i * 80}>
-              <View style={s.stepCard}>
-                <Text style={s.stepEmoji} accessibilityLabel={step.title}>
-                  {step.emoji}
-                </Text>
-                <View style={s.stepBody}>
-                  <Text style={s.stepTitle}>{step.title}</Text>
-                  <Text style={s.stepDesc}>{step.desc}</Text>
-                </View>
+            <FadeIn key={step.title} delay={1800 + i * 120} style={{ flex: 1 }}>
+              <View style={s.stepCard} accessible accessibilityLabel={`Passo ${i + 1}: ${step.title}`}>
+                <Text style={s.stepEmoji}>{step.emoji}</Text>
+                <Text style={s.stepTitle}>{step.title}</Text>
               </View>
             </FadeIn>
           ))}
         </View>
       </View>
 
-      {!unreadNotice && trending.length > 0 ? (
-        <View style={s.section}>
-          <SectionLabel>Em alta no Tribunal 🏛️</SectionLabel>
-          <View style={s.trendingList}>
-            {trending.map((c, i) => (
-              <FadeIn key={c.id} delay={i * 80}>
-                <CaseListItem c={c} href={`/caso/${c.id}`} rank={i + 1} />
-              </FadeIn>
-            ))}
-          </View>
-        </View>
+      {/* one line, so the home fits on one screen without scrolling (user preference) */}
+      {!unreadNotice && trending[0] ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push(`/caso/${trending[0].id}` as Href)}
+          style={({ pressed }) => [s.trending, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={s.trendingLabel}>🔥 EM ALTA</Text>
+          <Text style={s.trendingTitle} numberOfLines={1}>
+            {trending[0].title}
+          </Text>
+          <Text style={s.trendingArrow}>›</Text>
+        </Pressable>
       ) : null}
 
       <Text style={s.footer}>
@@ -240,41 +236,34 @@ const s = StyleSheet.create({
     gap: 12,
     marginTop: 8,
   },
-  stepsList: {
-    gap: 10,
-  },
+  stepsList: { flexDirection: "row", gap: 8 },
   stepCard: {
-    flexDirection: "row",
+    flex: 1,
     alignItems: "center",
-    gap: 12,
+    gap: 6,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
     paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  stepEmoji: { fontSize: 22 },
+  stepTitle: { color: colors.text, fontSize: 12, lineHeight: 16, fontFamily: fonts.extrabold, textAlign: "center" },
+  trending: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
     paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  stepEmoji: {
-    fontSize: 24,
-  },
-  stepBody: {
-    flex: 1,
-    gap: 2,
-  },
-  stepTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontFamily: fonts.extrabold,
-  },
-  stepDesc: {
-    color: colors.muted,
-    fontSize: 13,
-    fontFamily: fonts.semibold,
-    lineHeight: 18,
-  },
-  trendingList: {
-    gap: 12,
-  },
+  trendingLabel: { color: "#FACC15", fontFamily: fonts.black, fontSize: 11, letterSpacing: 1 },
+  trendingTitle: { flex: 1, color: colors.text, fontFamily: fonts.bold, fontSize: 14 },
+  trendingArrow: { color: colors.muted, fontFamily: fonts.black, fontSize: 20 },
   footer: {
     color: colors.muted,
     fontSize: 12,

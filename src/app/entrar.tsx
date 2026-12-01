@@ -157,14 +157,17 @@ export default function Entrar() {
             setError("");
           }}
         />
-        <Chip
-          label="📩 Sem senha"
-          selected={modo === "email"}
-          onPress={() => {
-            setModo("email");
-            setError("");
-          }}
-        />
+        {/* passwordless e-mail only reaches Supabase org members until custom SMTP exists; hidden until then */}
+        {codeLoginEnabled ? (
+          <Chip
+            label="📩 Sem senha"
+            selected={modo === "email"}
+            onPress={() => {
+              setModo("email");
+              setError("");
+            }}
+          />
+        ) : null}
       </View>
 
       {modo !== "email" ? (
