@@ -1,0 +1,107 @@
+// Shared UI primitives. Keep screens built from these so the look stays consistent on iOS, Android and web.
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, radius } from "@/lib/theme";
+
+export function Screen({ children, center }: { children: React.ReactNode; center?: boolean }) {
+  return (
+    <SafeAreaView style={s.screen}>
+      <View pointerEvents="none" style={s.glow} />
+      <ScrollView contentContainerStyle={[s.content, center && s.center]} keyboardShouldPersistTaps="handled">
+        <View style={s.column}>{children}</View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+export function Title({ children, accent }: { children: string; accent?: string }) {
+  return (
+    <Text style={s.title} accessibilityRole="header">
+      {children}
+      {accent ? <Text style={{ color: colors.accent }}> {accent}</Text> : null}
+    </Text>
+  );
+}
+
+export const Heading = ({ children }: { children: React.ReactNode }) => (
+  <Text style={s.heading} accessibilityRole="header">{children}</Text>
+);
+export const Body = ({ children }: { children: React.ReactNode }) => <Text style={s.body}>{children}</Text>;
+
+export const Muted =({ children }: { children: React.ReactNode }) => <Text style={s.muted}>{children}</Text>;
+
+export function Button({ label, onPress, loading, disabled, variant = "primary" }: {
+  label: string; onPress: () => void; loading?: boolean; disabled?: boolean; variant?: "primary" | "ghost";
+}) {
+  const off = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off, busy: loading }}
+      onPress={onPress}
+      disabled={off}
+      style={({ pressed }) => [s.btn, variant === "ghost" && s.btnGhost, (pressed || off) && { opacity: 0.6 }]}
+    >
+      <View style={s.btnRow}>
+        {loading ? <ActivityIndicator color={colors.text} /> : null}
+        <Text style={s.btnText}>{label}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[s.chip, selected && s.chipOn]}
+    >
+      <Text style={s.chipText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Field({ label, ...props }: { label: string } & TextInputProps) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput
+        placeholderTextColor={colors.muted}
+        accessibilityLabel={label}
+        {...props}
+        style={[s.input, props.multiline && { minHeight: 120, textAlignVertical: "top" }, props.style]}
+      />
+    </View>
+  );
+}
+
+export const Card = ({ children }: { children: React.ReactNode }) => <View style={s.card}>{children}</View>;
+
+export const ErrorText = ({ children }: { children?: string | null }) =>
+  children ? <Text style={s.error} accessibilityRole="alert">{children}</Text> : null;
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  // Soft purple light at the top, like the demo; boxShadow blurs on iOS, Android and web.
+  glow: { position: "absolute", top: -60, alignSelf: "center", width: 240, height: 60, borderRadius: 120, backgroundColor: colors.glow, boxShadow: `0 0 140px 120px ${colors.glow}` },
+  content: { flexGrow: 1, padding: 20, paddingBottom: 48 },
+  center: { justifyContent: "center" },
+  column: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },
+  title: { color: colors.text, fontSize: 30, fontWeight: "800", textAlign: "center" },
+  muted: { color: colors.muted, fontSize: 15, textAlign: "center" },
+  btn: { backgroundColor: colors.accentStrong, borderRadius: radius.md, paddingVertical: 16, alignItems: "center", minHeight: 52, justifyContent: "center" },
+  btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.border },
+  btnRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  heading: { color: colors.text, fontSize: 17, fontWeight: "700" },
+  body: { color: colors.text, fontSize: 15, lineHeight: 22, opacity: 0.9 },
+  btnText: { color: colors.text, fontSize: 17, fontWeight: "700" },
+  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  chipOn: { backgroundColor: colors.accentStrong, borderColor: colors.accent },
+  chipText: { color: colors.text, fontWeight: "600" },
+  label: { color: colors.muted, fontSize: 13, fontWeight: "600" },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, color: colors.text, padding: 12, fontSize: 16 },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 },
+  error: { color: "#FF8A93", textAlign: "center" },
+});
