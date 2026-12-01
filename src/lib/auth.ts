@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Linking from "expo-linking";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
@@ -32,14 +33,31 @@ export async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-export async function sendCode(email: string) {
-  const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-  if (error) throw new Error(error.message.includes("rate") ? "Muitas tentativas. Espere um pouco." : "Não deu pra enviar o código.");
+// The user picks "código" or "link"; the e-mail template reads .RedirectTo to send only that one:
+//   RedirectTo == CODE_MARKER  -> e-mail shows the 6-digit {{ .Token }}
+//   otherwise                  -> e-mail button goes to {{ .RedirectTo }}&token_hash=...&type=email (our /entrar)
+// Both URLs must be in Supabase Auth > URL Configuration > Redirect URLs.
+export const CODE_MARKER = "quemtacerto://codigo";
+
+async function sendOtp(email: string, emailRedirectTo: string) {
+  const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo } });
+  if (error) throw new Error(error.message.includes("rate") ? "Muitas tentativas. Espere um pouco." : "Não deu pra enviar o e-mail.");
 }
+
+export const sendCode = (email: string) => sendOtp(email, CODE_MARKER);
+
+// Link back into this same app: http(s)://site/entrar on web, quemtacerto://entrar (or exp:// in Expo Go) on phones.
+export const sendLink = (email: string, volta?: string) =>
+  sendOtp(email, Linking.createURL("/entrar", { queryParams: { metodo: "link", ...(volta && { volta }) } }));
 
 export async function verifyCode(email: string, code: string) {
   const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
   if (error) throw new Error("Código inválido ou expirado.");
+}
+
+export async function verifyLink(tokenHash: string) {
+  const { error } = await supabase().auth.verifyOtp({ token_hash: tokenHash, type: "email" });
+  if (error) throw new Error("Esse link expirou ou já foi usado. Peça outro.");
 }
 
 export const signOut = () => supabase().auth.signOut();
