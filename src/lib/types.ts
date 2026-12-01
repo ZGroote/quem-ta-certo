@@ -1,12 +1,19 @@
 // Shared between client and server. Server-only fields (stories before judging, invite token) never leave the API.
 
 export const CATEGORIES = ["Casais", "Amigos", "Família", "Trabalho", "Outros"] as const;
+export const CATEGORY_EMOJI: Record<(typeof CATEGORIES)[number], string> = {
+  Casais: "👩‍❤️‍👨",
+  Amigos: "🤝",
+  Família: "👨‍👩‍👧",
+  Trabalho: "💼",
+  Outros: "✨",
+};
 export const JUDGES = [
-  { id: "engracado", label: "Engraçado", emoji: "😂" },
-  { id: "serio", label: "Sério", emoji: "👨‍⚖️" },
-  { id: "sem-filtro", label: "Sem filtro", emoji: "🔥" },
-  { id: "dramatico", label: "Dramático", emoji: "🎭" },
-  { id: "brasileiro", label: "Brasileiro", emoji: "🇧🇷" },
+  { id: "engracado", label: "Engraçado", emoji: "😂", desc: "Stand-up de toga: piada em cada frase." },
+  { id: "serio", label: "Sério", emoji: "👨‍⚖️", desc: "Pompa de tribunal: \"Vistos e analisados os autos...\"" },
+  { id: "sem-filtro", label: "Sem filtro", emoji: "🔥", desc: "Sincerão: fala na lata, sem rodeio." },
+  { id: "dramatico", label: "Dramático", emoji: "🎭", desc: "Novela das nove: tragédia e reviravolta." },
+  { id: "brasileiro", label: "Brasileiro", emoji: "🇧🇷", desc: "Tiozão do churrasco: gíria e pagode." },
 ] as const;
 export const MODES = [
   { id: "rapido", label: "Rápido", emoji: "⚡", hint: "Você conta os dois lados" },

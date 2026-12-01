@@ -13,3 +13,13 @@ export const colors = {
 };
 
 export const radius = { sm: 10, md: 16, lg: 24, pill: 999 };
+
+// Brand font (rounded, chunky like the demo). With custom fonts, set fontFamily per weight;
+// fontWeight alone doesn't pick a weight on Android.
+export const fonts = {
+  regular: "Nunito_400Regular",
+  semibold: "Nunito_600SemiBold",
+  bold: "Nunito_700Bold",
+  extrabold: "Nunito_800ExtraBold",
+  black: "Nunito_900Black",
+};

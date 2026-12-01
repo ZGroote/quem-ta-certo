@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useContext } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { colors, radius } from "@/lib/theme";
+import { colors, fonts, radius } from "@/lib/theme";
 
 export function Screen({ children, center }: { children: React.ReactNode; center?: boolean }) {
   // Under a stack header the header already covers the top inset; tab screens have no header.
@@ -93,19 +93,19 @@ const s = StyleSheet.create({
   content: { flexGrow: 1, padding: 20, paddingBottom: 48 },
   center: { justifyContent: "center" },
   column: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },
-  title: { color: colors.text, fontSize: 30, fontWeight: "800", textAlign: "center" },
-  muted: { color: colors.muted, fontSize: 15, textAlign: "center" },
+  title: { color: colors.text, fontSize: 30, fontFamily: fonts.black, textAlign: "center", lineHeight: 36 },
+  muted: { color: colors.muted, fontSize: 15, fontFamily: fonts.semibold, textAlign: "center", lineHeight: 21 },
   btn: { backgroundColor: colors.accentStrong, borderRadius: radius.md, paddingVertical: 16, alignItems: "center", minHeight: 52, justifyContent: "center" },
   btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.border },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  heading: { color: colors.text, fontSize: 17, fontWeight: "700" },
-  body: { color: colors.text, fontSize: 15, lineHeight: 22, opacity: 0.9 },
-  btnText: { color: colors.text, fontSize: 17, fontWeight: "700" },
+  heading: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
+  body: { color: colors.text, fontSize: 15, lineHeight: 22, opacity: 0.92, fontFamily: fonts.regular },
+  btnText: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
   chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.accentStrong, borderColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: "600" },
-  label: { color: colors.muted, fontSize: 13, fontWeight: "600" },
-  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, color: colors.text, padding: 12, fontSize: 16 },
+  chipText: { color: colors.text, fontFamily: fonts.bold },
+  label: { color: colors.muted, fontSize: 13, fontFamily: fonts.bold },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, padding: 14, fontSize: 16, fontFamily: fonts.semibold },
   card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 },
-  error: { color: "#FF8A93", textAlign: "center" },
+  error: { color: "#FF8A93", textAlign: "center", fontFamily: fonts.bold },
 });
