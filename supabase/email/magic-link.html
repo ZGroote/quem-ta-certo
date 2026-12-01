@@ -1,0 +1,15 @@
+<!-- Supabase > Authentication > Emails: paste into BOTH "Confirm sign up" and "Magic link or OTP"
+     (needs custom SMTP). Subject: Entrar no Quem Tá Certo? ⚖️
+     The app sends emailRedirectTo = "quemtacerto://codigo" when the user picks the code. -->
+{{ if eq .RedirectTo "quemtacerto://codigo" }}
+<h2>Quem Tá Certo? ⚖️</h2>
+<p>Seu código para entrar:</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+<p>Digite esse código no app. Ele vale por alguns minutos.</p>
+{{ else }}
+<h2>Quem Tá Certo? ⚖️</h2>
+<p>Toque no botão para entrar:</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#8B3DFF;color:#ffffff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold">Entrar no Quem Tá Certo?</a></p>
+<p>Abra este e-mail no mesmo aparelho em que você está usando o app.</p>
+{{ end }}
+<p style="color:#888888">Se não foi você, é só ignorar este e-mail.</p>

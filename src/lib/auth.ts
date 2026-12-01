@@ -55,6 +55,25 @@ export async function verifyCode(email: string, code: string) {
   if (error) throw new Error("Código inválido ou expirado.");
 }
 
+// Supabase's default e-mail (no custom SMTP) links to its own /verify, which then redirects back to
+// emailRedirectTo with the session in the URL fragment: #access_token=...&refresh_token=...
+export async function sessionFromUrl(url: string | null): Promise<"ok" | "none"> {
+  const hash = url?.split("#")[1];
+  if (!hash) return "none";
+  const p = new URLSearchParams(hash);
+  if (p.get("error_description")) throw new Error("Esse link expirou ou já foi usado. Peça outro.");
+  const access_token = p.get("access_token");
+  const refresh_token = p.get("refresh_token");
+  if (!access_token || !refresh_token) return "none";
+  const { error } = await supabase().auth.setSession({ access_token, refresh_token });
+  if (error) throw new Error("Esse link expirou ou já foi usado. Peça outro.");
+  return "ok";
+}
+
+// The 6-digit code needs our own e-mail template, which Supabase only allows with custom SMTP.
+// Turn on with EXPO_PUBLIC_EMAIL_CODE=true once SMTP + the template in docs are set up.
+export const codeLoginEnabled = process.env.EXPO_PUBLIC_EMAIL_CODE === "true";
+
 export async function verifyLink(tokenHash: string) {
   const { error } = await supabase().auth.verifyOtp({ token_hash: tokenHash, type: "email" });
   if (error) throw new Error("Esse link expirou ou já foi usado. Peça outro.");
