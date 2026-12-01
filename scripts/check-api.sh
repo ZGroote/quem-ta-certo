@@ -49,4 +49,5 @@ RID=$(echo "$RQ" | j .case.id); CREATED+=("$RID"); RD=$(echo "$RQ" | j .ownerTok
 [ "$(code "$BASE/api/me")" = "401" ] || fail "anonymous me"
 post "$B" '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
 [ "$(code "$B/abc")" = "404" ] || fail "malformed id should be 404"
+post "$B" '{"title":"veja meusite.com","category":"Amigos","judge":"serio","mode":"duelo","nameA":"A","nameB":"B","storyA":"x"}' | grep -q "links não" || fail "link accepted"
 echo "OK"

@@ -1,6 +1,7 @@
 // Server-only: validation, errors and row -> public shapes.
 import { CATEGORIES, JUDGES, LIMITS, MODES, type CaseSummary, type PublicCase, type Role } from "../types";
 import type { CaseRow } from "./db";
+import { clean, hasLink } from "./sanitize";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -9,10 +10,12 @@ export class HttpError extends Error {
 }
 const bad = (msg: string) => new HttpError(400, msg);
 
-export function text(v: unknown, field: string, max: number): string {
-  const s = typeof v === "string" ? v.trim() : "";
+// All user text: invisible/control chars stripped, whitespace normalized, length capped, no links (anti-spam).
+export function text(v: unknown, field: string, max: number, opts: { multiline?: boolean } = {}): string {
+  const s = typeof v === "string" ? clean(v, !!opts.multiline) : "";
   if (!s) throw bad(`Preencha: ${field}`);
   if (s.length > max) throw bad(`${field} pode ter no máximo ${max} caracteres`);
+  if (hasLink(s)) throw bad(`${field}: links não são permitidos`);
   return s;
 }
 

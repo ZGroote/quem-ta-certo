@@ -1,5 +1,6 @@
 import { count, rest, SERVICE_KEY, SUPABASE_URL, type CaseRow } from "@/lib/server/db";
 import { requireUser, type User } from "@/lib/server/auth";
+import { isReservedName } from "@/lib/server/sanitize";
 import { HttpError, LIMITS, route, SUMMARY_COLS, text, toSummary } from "@/lib/server/cases";
 import type { JudgeId, MeData, Profile, ProfileStats } from "@/lib/types";
 
@@ -50,6 +51,7 @@ export const PATCH = route(async (request: Request) => {
   const user = await requireUser(request);
   const b = await request.json().catch(() => ({}));
   const display_name = text(b.displayName, "Nome", LIMITS.name);
+  if (isReservedName(display_name)) throw new HttpError(400, "Esse nome é reservado. Escolha outro.");
   await rest(`profiles?id=eq.${user.id}`, { method: "PATCH", body: JSON.stringify({ display_name }) });
   return Response.json({ profile: { ...toProfile(user), displayName: display_name } });
 });

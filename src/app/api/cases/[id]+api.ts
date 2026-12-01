@@ -42,7 +42,7 @@ export const POST = route(async (request: Request, { id }: Record<string, string
   if (b.token !== row.invite_token) throw new HttpError(403, "Link de convite inválido");
 
   const user = await currentUser(request);
-  const story_b = text(b.storyB, "Sua versão", LIMITS.story);
+  const story_b = text(b.storyB, "Sua versão", LIMITS.story, { multiline: true });
   await takeJudgeSlot(request);
   const verdict = await judgeCase({ ...row, story_b });
   const saved = await completeCase(id, {

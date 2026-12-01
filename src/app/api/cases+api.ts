@@ -18,7 +18,7 @@ export const POST = route(async (request: Request) => {
     mode,
     name_a: text(b.nameA, "Seu nome", LIMITS.name),
     name_b: text(b.nameB, "Nome da outra pessoa", LIMITS.name),
-    story_a: text(b.storyA, "Sua versão", LIMITS.story),
+    story_a: text(b.storyA, "Sua versão", LIMITS.story, { multiline: true }),
   };
   const ids = {
     id: crypto.randomUUID(),
@@ -29,13 +29,14 @@ export const POST = route(async (request: Request) => {
   };
 
   if (mode === "rapido") {
-    const story_b = text(b.storyB, "A versão da outra pessoa", LIMITS.story);
+    const story_b = text(b.storyB, "A versão da outra pessoa", LIMITS.story, { multiline: true });
     await takeJudgeSlot(request);
     const verdict = await judgeCase({ ...base, story_b });
     const row = await insertCase({ ...ids, ...base, story_b, status: "julgado", verdict });
     return Response.json({ case: toPublic(row), ownerToken: row.owner_token });
   }
 
+  await takeJudgeSlot(request); // same hourly cap, so nobody floods the database with duels
   const row = await insertCase({ ...ids, ...base, story_b: null, status: "aguardando", verdict: null });
   return Response.json({ case: toPublic(row), ownerToken: row.owner_token, inviteToken: row.invite_token });
 });

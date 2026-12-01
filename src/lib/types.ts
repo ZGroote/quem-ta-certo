@@ -26,6 +26,7 @@ export type Verdict = {
   sentenca: string;
   sugestao: string;
   frase: string; // short quote for the share card
+  moderacao?: "ok" | "sensivel" | "bloquear"; // set by the judge; only "ok" (or legacy undefined) can go public
 };
 
 export type CaseStatus = "aguardando" | "julgado";

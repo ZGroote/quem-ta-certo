@@ -10,6 +10,10 @@ export const POST = route(async (request: Request, { id }: Record<string, string
   if (!row) throw new HttpError(404, "Caso não encontrado");
   if (row.mode !== "duelo") throw new HttpError(400, "Só casos no modo Duelo podem ir pro Tribunal do Povo.");
   if (row.status !== "julgado") throw new HttpError(400, "Espere o veredito sair.");
+  const mod = row.verdict?.moderacao;
+  if (b.public && mod && mod !== "ok") {
+    throw new HttpError(400, "Esse caso toca em assunto sensível, então ele fica só entre vocês dois e não vai pro Tribunal do Povo.");
+  }
   const user = await currentUser(request);
   const role = roleOf(row, { t: b.t, dono: b.dono, userId: user?.id });
   if (!role) throw new HttpError(403, "Só quem participou do caso pode autorizar.");
