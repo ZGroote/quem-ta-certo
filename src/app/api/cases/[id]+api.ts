@@ -1,6 +1,7 @@
 import { completeCase, getCase, rest } from "@/lib/server/db";
 import { judgeCase } from "@/lib/server/judge";
 import { currentUser } from "@/lib/server/auth";
+import { takeJudgeSlot } from "@/lib/server/ratelimit";
 import { HttpError, LIMITS, roleOf, route, text, toPublic, visiblyPublic } from "@/lib/server/cases";
 import type { CaseView } from "@/lib/types";
 
@@ -42,6 +43,7 @@ export const POST = route(async (request: Request, { id }: Record<string, string
 
   const user = await currentUser(request);
   const story_b = text(b.storyB, "Sua versão", LIMITS.story);
+  await takeJudgeSlot(request);
   const verdict = await judgeCase({ ...row, story_b });
   const saved = await completeCase(id, {
     story_b,

@@ -1,15 +1,7 @@
-import { rest, SERVICE_KEY, SUPABASE_URL } from "@/lib/server/db";
+import { count, rest } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { HttpError, oneOf, route, SUMMARY_COLS, toSummary } from "@/lib/server/cases";
 import type { AdminData } from "@/lib/types";
-
-async function count(path: string): Promise<number> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method: "HEAD",
-    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Prefer: "count=exact" },
-  });
-  return Number(res.headers.get("content-range")?.split("/")[1] ?? 0);
-}
 
 // GET /api/admin -> AdminData (stats + open reports, newest first)
 export const GET = route(async (request: Request) => {

@@ -1,6 +1,7 @@
 import { insertCase } from "@/lib/server/db";
 import { judgeCase } from "@/lib/server/judge";
 import { currentUser } from "@/lib/server/auth";
+import { takeJudgeSlot } from "@/lib/server/ratelimit";
 import { categories, judgeIds, LIMITS, modeIds, newToken, oneOf, route, text, toPublic } from "@/lib/server/cases";
 
 // POST /api/cases -> { case, ownerToken, inviteToken? }
@@ -29,6 +30,7 @@ export const POST = route(async (request: Request) => {
 
   if (mode === "rapido") {
     const story_b = text(b.storyB, "A versão da outra pessoa", LIMITS.story);
+    await takeJudgeSlot(request);
     const verdict = await judgeCase({ ...base, story_b });
     const row = await insertCase({ ...ids, ...base, story_b, status: "julgado", verdict });
     return Response.json({ case: toPublic(row), ownerToken: row.owner_token });

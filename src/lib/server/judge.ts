@@ -68,6 +68,10 @@ export async function judgeCase(c: Pick<CaseRow, "title" | "category" | "judge" 
       },
     ],
   });
+  // Real cost per verdict, visible in the server logs (Haiku 5.5: $0.10/M in, $0.50/M out).
+  const u = response.usage;
+  const cost = (u.input_tokens * 0.1 + u.output_tokens * 0.5) / 1e6;
+  console.log(`[judge] in=${u.input_tokens} out=${u.output_tokens} cost=$${cost.toFixed(5)} stop=${response.stop_reason}`);
   if (response.stop_reason === "refusal" || !response.parsed_output) {
     throw new Error(`judge failed: ${response.stop_reason}`);
   }

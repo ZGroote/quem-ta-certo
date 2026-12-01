@@ -50,6 +50,15 @@ export async function rest<T = any>(path: string, init: RequestInit = {}): Promi
   return res.status === 204 ? (null as T) : res.json();
 }
 
+// Row count without fetching rows (PostgREST HEAD + count=exact).
+export async function count(path: string): Promise<number> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: "HEAD",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Prefer: "count=exact" },
+  });
+  return Number(res.headers.get("content-range")?.split("/")[1] ?? 0);
+}
+
 const q = encodeURIComponent;
 
 export async function insertCase(row: Omit<CaseRow, "public_a" | "public_b">): Promise<CaseRow> {
