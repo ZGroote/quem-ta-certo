@@ -1,0 +1,62 @@
+// Client-side optional login: Supabase Auth with a 6-digit code by e-mail (same flow on web, iOS, Android;
+// no deep links needed). Only the session lives here; all data goes through our API routes.
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+
+let client: SupabaseClient | null = null;
+
+// Without the public keys the app still works; login is just unavailable.
+export const authEnabled = !!process.env.EXPO_PUBLIC_SUPABASE_URL && !!process.env.EXPO_PUBLIC_SUPABASE_KEY;
+
+// Lazy so server-side rendering of web pages never touches storage.
+export function supabase(): SupabaseClient {
+  if (!authEnabled) throw new Error("Login indisponível no momento.");
+  client ??= createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.EXPO_PUBLIC_SUPABASE_KEY!, {
+    auth: {
+      storage: Platform.OS === "web" ? undefined : AsyncStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
+  });
+  return client;
+}
+
+const isServer = Platform.OS === "web" && typeof window === "undefined";
+
+export async function accessToken(): Promise<string | null> {
+  if (isServer || !authEnabled) return null;
+  const { data } = await supabase().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+export async function sendCode(email: string) {
+  const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  if (error) throw new Error(error.message.includes("rate") ? "Muitas tentativas. Espere um pouco." : "Não deu pra enviar o código.");
+}
+
+export async function verifyCode(email: string, code: string) {
+  const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+  if (error) throw new Error("Código inválido ou expirado.");
+}
+
+export const signOut = () => supabase().auth.signOut();
+
+// Current session (null = anonymous). `ready` is false until the stored session has been read.
+export function useSession() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!authEnabled) return setReady(true);
+    const sb = supabase();
+    sb.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return { session, ready };
+}

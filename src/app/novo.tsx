@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Button, Chip, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import { createCase } from "@/lib/api";
+import { addToHistory, caseHref } from "@/lib/history";
 import { CATEGORIES, JUDGES, LIMITS, MODES, type Category, type JudgeId, type ModeId } from "@/lib/types";
 
 export default function Novo() {
@@ -30,8 +31,10 @@ export default function Novo() {
         storyA,
         ...(mode === "rapido" ? { storyB } : {}),
       });
-      const id = result.case.id;
-      router.replace((result.inviteToken ? `/caso/${id}?convite=${result.inviteToken}` : `/caso/${id}`) as Href);
+      const c = result.case;
+      const entry = { id: c.id, title: c.title, role: "a" as const, token: result.ownerToken, nameA: c.nameA, nameB: c.nameB, createdAt: c.createdAt };
+      await addToHistory(entry);
+      router.replace(caseHref(entry) as Href);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não deu pra criar o caso.");
     } finally {

@@ -40,9 +40,57 @@ export type PublicCase = {
   nameA: string;
   nameB: string;
   status: CaseStatus;
+  createdAt: string;
   storyA?: string; // only once judged
   storyB?: string;
   verdict?: Verdict;
+  publicA: boolean; // each side's consent to show it in the public area
+  publicB: boolean;
+  isPublic: boolean; // both consented, duel only, not hidden by moderation
+  votesA: number; // community votes (public cases only)
+  votesB: number;
+  funnyCount: number;
 };
+
+export type Role = "a" | "b";
+
+// GET /api/cases/:id
+export type CaseView = {
+  case: PublicCase;
+  role: Role | null; // which side the viewer is (by token or login)
+  canAnswer: boolean;
+  inviteToken?: string; // only for side A, to (re)share the invite
+  myVote?: { side: Role | null; funny: boolean };
+};
+
+// Item in public lists, profile and history
+export type CaseSummary = {
+  id: string;
+  title: string;
+  category: Category;
+  mode: ModeId;
+  status: CaseStatus;
+  nameA: string;
+  nameB: string;
+  pctA: number | null;
+  frase: string | null;
+  votesA: number;
+  votesB: number;
+  funnyCount: number;
+  createdAt: string;
+};
+
+export type Profile = { id: string; email: string | null; displayName: string | null; isAdmin: boolean };
+
+// Device-local history entry (works without login). The token proves which side you are.
+export type HistoryEntry = { id: string; title: string; role: Role; token: string; nameA: string; nameB: string; createdAt: string };
+
+export type AdminReport = { id: number; reason: string; createdAt: string; case: CaseSummary & { hidden: boolean; reportCount: number } };
+export type AdminData = {
+  stats: { total: number; today: number; public: number; hidden: number; users: number };
+  reports: AdminReport[];
+};
+
+export const REPORT_REASONS = ["Ofensivo ou discurso de ódio", "Expõe alguém sem permissão", "Violência ou assédio", "Spam", "Outro"] as const;
 
 export const LIMITS = { title: 80, name: 30, story: 2000 };

@@ -1,35 +1,53 @@
-import { completeCase, getCase } from "@/lib/server/db";
+import { completeCase, getCase, rest } from "@/lib/server/db";
 import { judgeCase } from "@/lib/server/judge";
-import { errorResponse, LIMITS, text, toPublic } from "@/lib/server/cases";
+import { currentUser } from "@/lib/server/auth";
+import { HttpError, LIMITS, roleOf, route, text, toPublic, visiblyPublic } from "@/lib/server/cases";
+import type { CaseView } from "@/lib/types";
 
-const notFound = () => Response.json({ error: "Caso não encontrado" }, { status: 404 });
-
-// GET /api/cases/:id?t=<invite> -> { case, canAnswer }
-export async function GET(request: Request, { id }: Record<string, string>) {
-  try {
-    const row = await getCase(id);
-    if (!row) return notFound();
-    const t = new URL(request.url).searchParams.get("t");
-    return Response.json({ case: toPublic(row), canAnswer: row.status === "aguardando" && t === row.invite_token });
-  } catch (e) {
-    return errorResponse(e);
-  }
+async function load(id: string) {
+  const row = await getCase(id);
+  if (!row) throw new HttpError(404, "Caso não encontrado");
+  return row;
 }
+
+// GET /api/cases/:id?t=<invite>&dono=<owner> -> CaseView
+export const GET = route(async (request: Request, { id }: Record<string, string>) => {
+  const row = await load(id);
+  const sp = new URL(request.url).searchParams;
+  const t = sp.get("t");
+  const user = await currentUser(request);
+  const role = roleOf(row, { t, dono: sp.get("dono"), userId: user?.id });
+  // Hidden by moderation: only the two sides still see it.
+  if (row.hidden && !role) throw new HttpError(404, "Caso não encontrado");
+
+  const view: CaseView = {
+    case: toPublic(row),
+    role,
+    canAnswer: row.status === "aguardando" && t === row.invite_token,
+    ...(role === "a" && row.status === "aguardando" && { inviteToken: row.invite_token }),
+  };
+  if (user && visiblyPublic(row)) {
+    const [v] = await rest(`votes?case_id=eq.${id}&user_id=eq.${user.id}&select=side,funny`);
+    if (v) view.myVote = v;
+  }
+  return Response.json(view);
+});
 
 // POST /api/cases/:id { token, storyB } -> { case }  (the invited side answers, then the judge rules)
-export async function POST(request: Request, { id }: Record<string, string>) {
-  try {
-    const b = await request.json().catch(() => ({}));
-    const row = await getCase(id);
-    if (!row) return notFound();
-    if (row.status !== "aguardando") return Response.json({ case: toPublic(row) });
-    if (b.token !== row.invite_token) return Response.json({ error: "Link de convite inválido" }, { status: 403 });
+export const POST = route(async (request: Request, { id }: Record<string, string>) => {
+  const b = await request.json().catch(() => ({}));
+  const row = await load(id);
+  if (row.status !== "aguardando") return Response.json({ case: toPublic(row) });
+  if (b.token !== row.invite_token) throw new HttpError(403, "Link de convite inválido");
 
-    const story_b = text(b.storyB, "Sua versão", LIMITS.story);
-    const verdict = await judgeCase({ ...row, story_b });
-    const saved = await completeCase(id, { story_b, verdict, status: "julgado" });
-    return Response.json({ case: toPublic(saved ?? (await getCase(id))!) });
-  } catch (e) {
-    return errorResponse(e);
-  }
-}
+  const user = await currentUser(request);
+  const story_b = text(b.storyB, "Sua versão", LIMITS.story);
+  const verdict = await judgeCase({ ...row, story_b });
+  const saved = await completeCase(id, {
+    story_b,
+    verdict,
+    status: "julgado",
+    answerer_id: user && !user.profile.banned ? user.id : null,
+  });
+  return Response.json({ case: toPublic(saved ?? (await load(id))) });
+});

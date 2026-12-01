@@ -7,7 +7,15 @@ Uma pessoa abre um caso e conta sua versão. A outra parte recebe um link e cont
 - [Briefing do MVP](docs/briefing.md)
 - [Fluxo da demo em vídeo](docs/fluxo-video-demo.md)
 
-Primeiro web (mobile-first, sem instalar), depois Android/iOS.
+Um código só para web, iOS e Android.
+
+## Funcionalidades
+
+- Abrir caso sem cadastro (modo Rápido ou Duelo com convite por link), 5 personalidades de juiz, veredito com IA e card para Stories
+- Login opcional por código no e-mail: perfil, histórico na nuvem, votar, denunciar
+- Histórico no aparelho (sem login)
+- Tribunal do Povo: casos que os dois lados autorizaram publicar (só Duelo), votação de quem tá certo e ranking dos mais engraçados
+- Denúncias (3 denúncias ocultam o caso até revisão) e painel admin em /admin
 
 ## Stack
 

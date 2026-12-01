@@ -1,5 +1,5 @@
-// Server-only. Talks to Supabase PostgREST with the service-role key (table has RLS on and no policies,
-// so the browser can never read it directly). Without SUPABASE_URL it falls back to memory for local dev.
+// Server-only. Talks to Supabase PostgREST with the service-role key. All tables have RLS on and no
+// policies, so the browser can never read them directly; every access goes through our API routes.
 import type { Category, CaseStatus, JudgeId, ModeId, Verdict } from "../types";
 
 export type CaseRow = {
@@ -14,53 +14,63 @@ export type CaseRow = {
   story_a: string;
   story_b: string | null;
   invite_token: string;
+  owner_token: string | null;
+  owner_id: string | null;
+  answerer_id: string | null;
   status: CaseStatus;
   verdict: Verdict | null;
+  public_a?: boolean;
+  public_b?: boolean;
+  is_public?: boolean;
+  hidden?: boolean;
+  votes_a?: number;
+  votes_b?: number;
+  funny_count?: number;
+  report_count?: number;
 };
 
-const URL_ = process.env.SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export type ProfileRow = { id: string; display_name: string | null; is_admin: boolean; banned: boolean };
 
-// ponytail: in-memory store when Supabase isn't configured; dev only, lost on restart.
-const mem: Map<string, CaseRow> = ((globalThis as any).__qtcCases ??= new Map());
+export const SUPABASE_URL = process.env.SUPABASE_URL!;
+export const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-async function rest(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${URL_}/rest/v1/${path}`, {
+export async function rest<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!SUPABASE_URL || !SERVICE_KEY) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing in .env.local");
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers: {
-      apikey: KEY!,
-      Authorization: `Bearer ${KEY}`,
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
       "Content-Type": "application/json",
       Prefer: "return=representation",
       ...init.headers,
     },
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
-  return res.json();
+  return res.status === 204 ? (null as T) : res.json();
 }
 
-export async function insertCase(row: CaseRow): Promise<CaseRow> {
-  if (!URL_) return mem.set(row.id, row).get(row.id)!;
+const q = encodeURIComponent;
+
+export async function insertCase(row: Omit<CaseRow, "public_a" | "public_b">): Promise<CaseRow> {
   const [saved] = await rest("cases", { method: "POST", body: JSON.stringify(row) });
   return saved;
 }
 
 export async function getCase(id: string): Promise<CaseRow | null> {
-  if (!URL_) return mem.get(id) ?? null;
-  const rows = await rest(`cases?id=eq.${encodeURIComponent(id)}&select=*`);
+  const rows = await rest(`cases?id=eq.${q(id)}&select=*`);
+  return rows[0] ?? null;
+}
+
+export async function updateCase(id: string, patch: Partial<CaseRow>, extraFilter = ""): Promise<CaseRow | null> {
+  const rows = await rest(`cases?id=eq.${q(id)}${extraFilter}`, { method: "PATCH", body: JSON.stringify(patch) });
   return rows[0] ?? null;
 }
 
 // Only updates while still "aguardando", so two simultaneous answers can't both get judged.
-export async function completeCase(id: string, patch: Partial<CaseRow>): Promise<CaseRow | null> {
-  if (!URL_) {
-    const row = mem.get(id);
-    if (!row || row.status !== "aguardando") return null;
-    return mem.set(id, { ...row, ...patch }).get(id)!;
-  }
-  const rows = await rest(`cases?id=eq.${encodeURIComponent(id)}&status=eq.aguardando`, {
-    method: "PATCH",
-    body: JSON.stringify(patch),
-  });
+export const completeCase = (id: string, patch: Partial<CaseRow>) => updateCase(id, patch, "&status=eq.aguardando");
+
+export async function getProfile(id: string): Promise<ProfileRow | null> {
+  const rows = await rest(`profiles?id=eq.${q(id)}&select=*`);
   return rows[0] ?? null;
 }

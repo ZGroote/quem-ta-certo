@@ -1,18 +1,40 @@
 #!/usr/bin/env bash
-# Smoke check of the case API against a running server: bash scripts/check-api.sh [base-url]
-# Key rule checked: a side's story never leaks before the verdict.
+# Smoke check of the API against a running server: bash scripts/check-api.sh [base-url]
+# Rules checked: stories never leak before the verdict; only both sides together can publish a case;
+# "rapido" cases never go public; voting/reporting/admin need login.
 set -euo pipefail
-B="${1:-http://localhost:8081}/api/cases"
+BASE="${1:-http://localhost:8081}"
+B="$BASE/api/cases"
 j() { node -pe "JSON.parse(require('fs').readFileSync(0))$1"; }
+post() { curl -s -X POST "$1" -H 'Content-Type: application/json' -d "$2"; }
+code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
 fail() { echo "FAIL: $1"; exit 1; }
 
-R=$(curl -sf -X POST "$B" -H 'Content-Type: application/json' -d '{"title":"Teste","category":"Casais","judge":"engracado","mode":"duelo","nameA":"A","nameB":"B","storyA":"SEGREDO-A"}')
-ID=$(echo "$R" | j .case.id); T=$(echo "$R" | j .inviteToken)
+R=$(post "$B" '{"title":"Teste","category":"Casais","judge":"engracado","mode":"duelo","nameA":"A","nameB":"B","storyA":"SEGREDO-A"}')
+ID=$(echo "$R" | j .case.id); T=$(echo "$R" | j .inviteToken); D=$(echo "$R" | j .ownerToken)
 
 curl -s "$B/$ID" | grep -q SEGREDO && fail "story A leaked before verdict"
 [ "$(curl -s "$B/$ID" | j .canAnswer)" = "false" ] || fail "canAnswer without token"
 [ "$(curl -s "$B/$ID?t=$T" | j .canAnswer)" = "true" ] || fail "canAnswer with token"
-curl -s -X POST "$B/$ID" -H 'Content-Type: application/json' -d '{"token":"x","storyB":"y"}' | grep -q "inválido" || fail "wrong token accepted"
-[ "$(curl -s -X POST "$B/$ID" -H 'Content-Type: application/json' -d "{\"token\":\"$T\",\"storyB\":\"versao B\"}" | j .case.status)" = "julgado" ] || fail "not judged"
-curl -s -X POST "$B" -H 'Content-Type: application/json' -d '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
+[ "$(curl -s "$B/$ID?dono=$D" | j .role)" = "a" ] || fail "owner token not recognized"
+curl -s "$B/$ID?dono=$D" | grep -q "\"inviteToken\":\"$T\"" || fail "owner can't see invite"
+curl -s "$B/$ID" | grep -q inviteToken && fail "invite token leaked to stranger"
+post "$B/$ID" '{"token":"x","storyB":"y"}' | grep -q "inválido" || fail "wrong token accepted"
+[ "$(post "$B/$ID" "{\"token\":\"$T\",\"storyB\":\"versao B\"}" | j .case.status)" = "julgado" ] || fail "not judged"
+
+[ "$(code -X POST "$B/$ID/publish" -H 'Content-Type: application/json' -d '{"public":true}')" = "403" ] || fail "stranger published"
+[ "$(post "$B/$ID/publish" "{\"dono\":\"$D\",\"public\":true}" | j .case.isPublic)" = "false" ] || fail "public with one consent"
+[ "$(post "$B/$ID/publish" "{\"t\":\"$T\",\"public\":true}" | j .case.isPublic)" = "true" ] || fail "not public with both consents"
+curl -s "$BASE/api/public?sort=recentes" | grep -q "$ID" || fail "public list missing case"
+curl -s "$BASE/api/public" | grep -q SEGREDO && fail "public list leaks stories"
+
+RQ=$(post "$B" '{"title":"Rapido","category":"Amigos","judge":"serio","mode":"rapido","nameA":"A","nameB":"B","storyA":"x","storyB":"y"}')
+RID=$(echo "$RQ" | j .case.id); RD=$(echo "$RQ" | j .ownerToken)
+[ "$(code -X POST "$B/$RID/publish" -H 'Content-Type: application/json' -d "{\"dono\":\"$RD\",\"public\":true}")" = "400" ] || fail "rapido case publishable"
+
+[ "$(code -X POST "$B/$ID/vote" -H 'Content-Type: application/json' -d '{"side":"a"}')" = "401" ] || fail "anonymous vote"
+[ "$(code -X POST "$B/$ID/report" -H 'Content-Type: application/json' -d '{"reason":"x"}')" = "401" ] || fail "anonymous report"
+[ "$(code "$BASE/api/admin")" = "401" ] || fail "anonymous admin"
+[ "$(code "$BASE/api/me")" = "401" ] || fail "anonymous me"
+post "$B" '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
 echo "OK"
