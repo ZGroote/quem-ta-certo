@@ -96,7 +96,10 @@ export default function Entrar() {
   return (
     <Screen>
       <Title>Entrar</Title>
-      <Muted>Login é opcional: serve pra votar, publicar e ter seu histórico em qualquer aparelho.</Muted>
+      <Muted>
+        Entre pra abrir casos, votar no Tribunal do Povo e ter seu histórico em qualquer aparelho. Quem recebe um
+        convite responde sem conta.
+      </Muted>
 
       {!sent ? (
         <>

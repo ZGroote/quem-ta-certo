@@ -276,6 +276,7 @@ export default function Caso() {
           <FadeIn>
             <View style={s.waitBlock}>
               <Title>{`${c.nameA} te chamou pro julgamento`}</Title>
+              <Muted>Não precisa de cadastro: conte sua versão e veja o veredito na hora.</Muted>
               <Card>
                 <Muted>{c.title}</Muted>
                 <Field label="Sua versão" multiline value={story} onChangeText={setStory} />

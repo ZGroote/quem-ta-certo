@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Smoke check of the API against a running server: bash scripts/check-api.sh [base-url]
+# Opening a case needs login: set QA_TOKEN to the access token of a test account to run the full flow.
+#   (browser devtools > Application > Local Storage > sb-...-auth-token > access_token)
 # Rules checked: stories never leak before the verdict; only both sides together can publish a case;
 # "rapido" cases never go public; voting/reporting/admin need login.
 set -euo pipefail
@@ -7,6 +9,7 @@ BASE="${1:-http://localhost:8081}"
 B="$BASE/api/cases"
 j() { node -pe "JSON.parse(require('fs').readFileSync(0))$1"; }
 post() { curl -s -X POST "$1" -H 'Content-Type: application/json' -d "$2"; }
+authpost() { curl -s -X POST "$1" -H 'Content-Type: application/json' -H "Authorization: Bearer $QA_TOKEN" -d "$2"; }
 code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
 fail() { echo "FAIL: $1"; exit 1; }
 
@@ -21,7 +24,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
-R=$(post "$B" '{"title":"Teste","category":"Casais","judge":"engracado","mode":"duelo","nameA":"A","nameB":"B","storyA":"SEGREDO-A"}')
+NEW='{"title":"Teste","category":"Casais","judge":"engracado","mode":"duelo","nameA":"A","nameB":"B","storyA":"SEGREDO-A"}'
+[ "$(code -X POST "$B" -H 'Content-Type: application/json' -d "$NEW")" = "401" ] || fail "case created without login"
+[ "$(code "$BASE/api/admin")" = "401" ] || fail "anonymous admin"
+[ "$(code "$BASE/api/me")" = "401" ] || fail "anonymous me"
+[ "$(code "$B/abc")" = "404" ] || fail "malformed id should be 404"
+if [ -z "${QA_TOKEN:-}" ]; then echo "OK (anonymous checks only; set QA_TOKEN for the full flow)"; exit 0; fi
+
+R=$(authpost "$B" "$NEW")
 ID=$(echo "$R" | j .case.id); CREATED+=("$ID"); T=$(echo "$R" | j .inviteToken); D=$(echo "$R" | j .ownerToken)
 
 curl -s "$B/$ID" | grep -q SEGREDO && fail "story A leaked before verdict"
@@ -39,15 +49,12 @@ post "$B/$ID" '{"token":"x","storyB":"y"}' | grep -q "inválido" || fail "wrong 
 curl -s "$BASE/api/public?sort=recentes" | grep -q "$ID" || fail "public list missing case"
 curl -s "$BASE/api/public" | grep -q SEGREDO && fail "public list leaks stories"
 
-RQ=$(post "$B" '{"title":"Rapido","category":"Amigos","judge":"serio","mode":"rapido","nameA":"A","nameB":"B","storyA":"x","storyB":"y"}')
+RQ=$(authpost "$B" '{"title":"Rapido","category":"Amigos","judge":"serio","mode":"rapido","nameA":"A","nameB":"B","storyA":"x","storyB":"y"}')
 RID=$(echo "$RQ" | j .case.id); CREATED+=("$RID"); RD=$(echo "$RQ" | j .ownerToken)
 [ "$(code -X POST "$B/$RID/publish" -H 'Content-Type: application/json' -d "{\"dono\":\"$RD\",\"public\":true}")" = "400" ] || fail "rapido case publishable"
 
 [ "$(code -X POST "$B/$ID/vote" -H 'Content-Type: application/json' -d '{"side":"a"}')" = "401" ] || fail "anonymous vote"
 [ "$(code -X POST "$B/$ID/report" -H 'Content-Type: application/json' -d '{"reason":"x"}')" = "401" ] || fail "anonymous report"
-[ "$(code "$BASE/api/admin")" = "401" ] || fail "anonymous admin"
-[ "$(code "$BASE/api/me")" = "401" ] || fail "anonymous me"
-post "$B" '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
-[ "$(code "$B/abc")" = "404" ] || fail "malformed id should be 404"
-post "$B" '{"title":"veja meusite.com","category":"Amigos","judge":"serio","mode":"duelo","nameA":"A","nameB":"B","storyA":"x"}' | grep -q "links não" || fail "link accepted"
+authpost "$B" '{"mode":"duelo"}' | grep -q "Preencha" || fail "validation"
+authpost "$B" '{"title":"veja meusite.com","category":"Amigos","judge":"serio","mode":"duelo","nameA":"A","nameB":"B","storyA":"x"}' | grep -q "links não" || fail "link accepted"
 echo "OK"

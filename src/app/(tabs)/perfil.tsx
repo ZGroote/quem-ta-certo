@@ -391,12 +391,7 @@ export default function Perfil() {
         <View style={s.divider} />
         <SettingRow icon="🚪" label="Sair" onPress={() => void handleSignOut()} />
         <View style={s.divider} />
-        <SettingRow
-          icon="🗑️"
-          label="Excluir minha conta"
-          danger
-          onPress={() => setConfirmDelete((v) => !v)}
-        />
+        <SettingRow icon="🗑️" label="Excluir minha conta" danger onPress={() => setConfirmDelete((v) => !v)} />
       </Card>
 
       {confirmDelete ? (

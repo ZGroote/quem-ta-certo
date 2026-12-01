@@ -4,6 +4,7 @@ import { router, type Href } from "expo-router";
 import { Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import { JudgingOverlay } from "@/components/motion";
 import { createCase } from "@/lib/api";
+import { useSession } from "@/lib/auth";
 import { addToHistory, caseHref } from "@/lib/history";
 import {
   CATEGORY_EMOJI,
@@ -29,6 +30,7 @@ export default function Novo() {
   const [storyB, setStoryB] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { session, ready } = useSession();
   function next() {
     setError("");
     if (step === 1 && (!title.trim() || !nameA.trim() || !nameB.trim()))
@@ -69,6 +71,34 @@ export default function Novo() {
       setLoading(false);
     }
   }
+  // Opening a case requires an account (the invited side answers without one).
+  if (!ready) {
+    return (
+      <Screen center>
+        <Muted>Carregando...</Muted>
+      </Screen>
+    );
+  }
+  if (!session) {
+    return (
+      <Screen center>
+        <Text style={{ fontSize: 56, textAlign: "center" }} accessibilityElementsHidden>
+          ⚖️
+        </Text>
+        <Title accent="caso">Entre pra abrir seu</Title>
+        <Muted>
+          Com a conta, seus casos ficam salvos, você acompanha o veredito e pode publicar no Tribunal do Povo.
+        </Muted>
+        <Card>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.text, lineHeight: 20 }}>
+            🔗 Quem recebe o seu convite responde sem precisar de cadastro.
+          </Text>
+        </Card>
+        <Button label="Entrar" onPress={() => router.push("/entrar?volta=%2Fnovo" as Href)} />
+      </Screen>
+    );
+  }
+
   return (
     <>
       <Screen>
@@ -220,7 +250,6 @@ export default function Novo() {
             />
           </View>
         </View>
-        <Muted>Sem cadastro. Em poucos passos.</Muted>
       </Screen>
       {/* outside the ScrollView so it covers the whole screen */}
       <JudgingOverlay visible={loading && mode === "rapido"} />

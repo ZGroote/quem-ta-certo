@@ -1,15 +1,15 @@
 import { insertCase } from "@/lib/server/db";
 import { judgeCase } from "@/lib/server/judge";
-import { currentUser } from "@/lib/server/auth";
+import { requireUser } from "@/lib/server/auth";
 import { takeJudgeSlot } from "@/lib/server/ratelimit";
 import { categories, judgeIds, LIMITS, modeIds, newToken, oneOf, route, text, toPublic } from "@/lib/server/cases";
 
-// POST /api/cases -> { case, ownerToken, inviteToken? }
+// POST /api/cases -> { case, ownerToken, inviteToken? }   (login required; answering an invite is not)
 // "rapido": creator tells both sides, judged right away. "duelo": returns an invite token for the other side.
 // ownerToken proves "I am side A" without login (kept in device history).
 export const POST = route(async (request: Request) => {
   const b = await request.json().catch(() => ({}));
-  const user = await currentUser(request);
+  const user = await requireUser(request); // opening a case needs an account (401 otherwise; banned = 403)
   const mode = oneOf(b.mode, modeIds, "Modo");
   const base = {
     title: text(b.title, "Título do caso", LIMITS.title),
@@ -24,7 +24,7 @@ export const POST = route(async (request: Request) => {
     id: crypto.randomUUID(),
     invite_token: newToken(),
     owner_token: newToken(),
-    owner_id: user && !user.profile.banned ? user.id : null,
+    owner_id: user.id,
     answerer_id: null,
   };
 

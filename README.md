@@ -11,8 +11,8 @@ Um código só para web, iOS e Android.
 
 ## Funcionalidades
 
-- Abrir caso sem cadastro (modo Rápido ou Duelo com convite por link), 5 personalidades de juiz, veredito com IA e card para Stories
-- Login opcional por código no e-mail: perfil, histórico na nuvem, votar, denunciar
+- Abrir caso exige login; quem recebe o convite responde e vê o veredito sem cadastro. Modo Rápido ou Duelo, 5 personalidades de juiz, veredito com IA e card para Stories
+- Login por link no e-mail (código quando houver SMTP próprio): abrir casos, perfil, histórico na nuvem, votar, denunciar
 - Histórico no aparelho (sem login)
 - Tribunal do Povo: casos que os dois lados autorizaram publicar (só Duelo), votação de quem tá certo e ranking dos mais engraçados
 - Denúncias (3 denúncias ocultam o caso até revisão) e painel admin em /admin

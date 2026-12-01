@@ -12,9 +12,9 @@ export default function Privacidade() {
       </Body>
       <Heading>Dados tratados</Heading>
       <Body>
-        Tratamos os nomes e as versões que você digita nos casos. Se você fizer login, tratamos também seu e-mail e os
-        dados necessários para manter sua conta. Podemos tratar seus votos e denúncias para operar o Tribunal do Povo e
-        moderar o serviço.
+        Tratamos os nomes e as versões que você digita nos casos. Quem abre um caso precisa de conta, então tratamos
+        também o e-mail e os dados necessários para manter a conta (quem só responde a um convite não precisa de conta).
+        Podemos tratar seus votos e denúncias para operar o Tribunal do Povo e moderar o serviço.
       </Body>
       <Body>
         Para ajudar a limitar abusos, geramos e guardamos um código embaralhado derivado do endereço IP. O endereço IP
