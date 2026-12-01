@@ -6,7 +6,7 @@ import CaseListItem from "@/components/CaseListItem";
 import { Body, Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import { deleteMe, fetchMe, siteUrl, updateMe } from "@/lib/api";
 import { signOut, useSession } from "@/lib/auth";
-import { colors, radius } from "@/lib/theme";
+import { colors, fonts, radius } from "@/lib/theme";
 import { JUDGES, type MeData } from "@/lib/types";
 
 type CaseFilter = "todos" | "abri" | "respondi" | "ganhei" | "perdi";
@@ -447,7 +447,7 @@ const s = StyleSheet.create({
   avatarText: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.black,
   },
   nameRow: {
     flexDirection: "row",
@@ -457,22 +457,25 @@ const s = StyleSheet.create({
   displayName: {
     color: colors.text,
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: fonts.black,
     textAlign: "center",
   },
   editBtn: {
-    padding: 6,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.border,
   },
   editIcon: {
-    fontSize: 15,
+    fontSize: 16,
   },
   editBox: {
     width: "100%",
-    gap: 10,
+    gap: 12,
     marginTop: 4,
   },
   editActions: {
@@ -494,33 +497,35 @@ const s = StyleSheet.create({
   adminBadgeText: {
     color: colors.text,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fonts.extrabold,
   },
   scoreBlock: {
-    gap: 10,
+    gap: 12,
   },
   scoreRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   scoreText: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fonts.extrabold,
   },
   sideA: {
     color: colors.sideA,
+    fontFamily: fonts.extrabold,
   },
   sideB: {
     color: colors.sideB,
+    fontFamily: fonts.extrabold,
   },
   winRate: {
     color: colors.accent,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.extrabold,
   },
   barTrack: {
     width: "100%",
@@ -541,7 +546,7 @@ const s = StyleSheet.create({
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 12,
   },
   statCell: {
     width: "48%",
@@ -550,7 +555,7 @@ const s = StyleSheet.create({
   statValue: {
     color: colors.text,
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fonts.black,
     textAlign: "center",
   },
   sectionHead: {
@@ -579,7 +584,7 @@ const s = StyleSheet.create({
   badgeText: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   sectionGap: {
     gap: 12,
@@ -592,7 +597,8 @@ const s = StyleSheet.create({
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingVertical: 8,
     gap: 12,
   },
   settingIcon: {
@@ -604,12 +610,12 @@ const s = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.bold,
   },
   settingChevron: {
     color: colors.muted,
     fontSize: 22,
-    fontWeight: "600",
+    fontFamily: fonts.bold,
     lineHeight: 24,
   },
   settingDanger: {

@@ -1,11 +1,15 @@
 import { forwardRef, type ComponentRef, type Ref } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "@/lib/theme";
+import { SplitBar } from "@/components/motion";
+import { colors, fonts, radius } from "@/lib/theme";
 import type { PublicCase } from "@/lib/types";
 
-const VerdictCard = forwardRef<View, { c: PublicCase }>(function VerdictCard({ c }, ref) {
+// `animate` reveals the score (bar fills, % counts up); it finishes before anyone can tap Share, so the image is final.
+const VerdictCard = forwardRef<View, { c: PublicCase; animate?: boolean }>(function VerdictCard(
+  { c, animate = false },
+  ref,
+) {
   const pctA = Math.max(0, Math.min(100, Math.round(c.verdict?.pctA ?? 50)));
-  const pctB = 100 - pctA;
   const frase = c.verdict?.frase ?? "";
 
   return (
@@ -26,25 +30,10 @@ const VerdictCard = forwardRef<View, { c: PublicCase }>(function VerdictCard({ c
         </Text>
 
         <View style={s.scoreBlock}>
-          <View style={s.scoreRow}>
-            <Text style={[s.sideLabel, s.sideA]} numberOfLines={1}>
-              {c.nameA} {pctA}%
-            </Text>
-            <Text style={s.vs}>×</Text>
-            <Text style={[s.sideLabel, s.sideB]} numberOfLines={1}>
-              {c.nameB} {pctB}%
-            </Text>
-          </View>
-
-          <View style={s.barTrack}>
-            {pctA > 0 ? <View style={[s.barFillA, { flex: pctA }]} /> : null}
-            {pctB > 0 ? <View style={[s.barFillB, { flex: pctB }]} /> : null}
-          </View>
+          <SplitBar nameA={c.nameA} nameB={c.nameB} pctA={pctA} animate={animate} height={16} />
         </View>
 
-        {frase ? (
-          <Text style={s.quote}>“{frase}”</Text>
-        ) : null}
+        {frase ? <Text style={s.quote}>“{frase}”</Text> : null}
       </View>
 
       <View style={s.footer}>
@@ -70,6 +59,7 @@ const s = StyleSheet.create({
     alignSelf: "center",
     overflow: "hidden",
   },
+  // soft purple light (boxShadow blurs on iOS, Android and web) instead of hard-edged circles
   glowTop: {
     position: "absolute",
     top: -40,
@@ -93,12 +83,12 @@ const s = StyleSheet.create({
   },
   header: {
     alignItems: "center",
-    gap: 14,
+    gap: 12,
   },
   brand: {
     color: colors.text,
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.black,
     letterSpacing: 0.2,
   },
   badge: {
@@ -112,7 +102,7 @@ const s = StyleSheet.create({
   badgeText: {
     color: colors.sideA,
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: 1.2,
   },
   body: {
@@ -122,57 +112,17 @@ const s = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: fonts.black,
     textAlign: "center",
     lineHeight: 30,
   },
   scoreBlock: {
     width: "100%",
-    gap: 10,
-  },
-  scoreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  sideLabel: {
-    fontSize: 16,
-    fontWeight: "800",
-    flexShrink: 1,
-  },
-  sideA: {
-    color: colors.sideA,
-  },
-  sideB: {
-    color: colors.sideB,
-    textAlign: "right",
-  },
-  vs: {
-    color: colors.muted,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  barTrack: {
-    width: "100%",
-    height: 16,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-    flexDirection: "row",
-    backgroundColor: colors.card,
-  },
-  barFillA: {
-    height: "100%",
-    backgroundColor: colors.sideA,
-  },
-  barFillB: {
-    height: "100%",
-    backgroundColor: colors.sideB,
   },
   quote: {
     color: colors.accent,
     fontSize: 19,
-    fontWeight: "700",
+    fontFamily: fonts.extrabold,
     fontStyle: "italic",
     textAlign: "center",
     lineHeight: 26,
@@ -187,6 +137,6 @@ const s = StyleSheet.create({
   footerText: {
     color: colors.muted,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.bold,
   },
 });

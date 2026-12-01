@@ -14,7 +14,13 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="theme-color" content="#0E0B16" />
         {headNodes}
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: "body{background-color:#0E0B16}" }} />
+        {/* dark background + scrolling without a visible scrollbar (user preference) */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              "body{background-color:#0E0B16}*{scrollbar-width:none;-ms-overflow-style:none}*::-webkit-scrollbar{display:none;width:0;height:0}",
+          }}
+        />
       </head>
       <body {...bodyAttributes}>
         {children}

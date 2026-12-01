@@ -1,37 +1,76 @@
 import { Pressable, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Body, Card, Muted } from "@/components/ui";
-import { colors } from "@/lib/theme";
-import type { CaseSummary } from "@/lib/types";
+import { FadeIn, Pill, SplitBar } from "@/components/motion";
+import { CATEGORY_EMOJI, type CaseSummary, type Role } from "@/lib/types";
+import { colors, fonts } from "@/lib/theme";
 
-export default function CaseListItem({ c, href, rank }: { c: CaseSummary; href: string; rank?: number }) {
-  const total = c.votesA + c.votesB;
+export default function CaseListItem({
+  c,
+  href,
+  rank,
+  role,
+}: {
+  c: CaseSummary;
+  href: string;
+  rank?: number;
+  role?: Role;
+}) {
+  const medals = ["🥇", "🥈", "🥉"];
+  const won = c.pctA !== null && (role === "a" ? c.pctA > 50 : c.pctA < 50);
   return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(href as Href)}>
-      <Card>
-        {rank ? <Muted>#{rank}</Muted> : null}
-        <Body>{c.title}</Body>
-        <Muted>
-          {c.nameA} x {c.nameB} · {c.category}
-        </Muted>
-        {c.pctA !== null ? (
-          <>
-            <View style={{ height: 8, flexDirection: "row", borderRadius: 8, overflow: "hidden" }}>
-              <View style={{ width: `${c.pctA}%`, backgroundColor: colors.sideA }} />
-              <View style={{ flex: 1, backgroundColor: colors.sideB }} />
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Abrir ${c.title}`}
+      onPress={() => router.push(href as Href)}
+    >
+      <FadeIn>
+        <Card>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+              {rank ? (
+                <Text style={{ fontFamily: fonts.extrabold, fontSize: 16, color: colors.accent }}>
+                  {rank <= 3 ? medals[rank - 1] : `#${rank}`}
+                </Text>
+              ) : null}
+              <Pill label={`${CATEGORY_EMOJI[c.category]} ${c.category}`} />
             </View>
-            <Muted>
-              IA: {c.nameA} {c.pctA}%
-            </Muted>
-          </>
-        ) : null}
-        {total > 0 ? (
+            <Pill
+              label={c.status === "aguardando" ? "Aguardando resposta" : "Julgado"}
+              tone={c.status === "aguardando" ? "warning" : "success"}
+            />
+          </View>
+          <Body>
+            <Text
+              numberOfLines={2}
+              style={{ fontFamily: fonts.extrabold, fontSize: 17, color: colors.text, lineHeight: 23 }}
+            >
+              {c.title}
+            </Text>
+          </Body>
           <Muted>
-            Povo: {c.nameA} {Math.round((c.votesA / total) * 100)}% · {c.nameB} {Math.round((c.votesB / total) * 100)}%
+            {c.nameA} x {c.nameB}
           </Muted>
-        ) : null}
-        <Muted>😂 {c.funnyCount}</Muted>
-      </Card>
+          {c.pctA !== null && (
+            <>
+              <SplitBar nameA={c.nameA} nameB={c.nameB} pctA={c.pctA} height={8} labels />
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.accent, fontStyle: "italic" }}
+              >
+                {c.frase ? `“${c.frase}”` : ""}
+              </Text>
+            </>
+          )}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <Muted>😂 {c.funnyCount}</Muted>
+            {c.votesA + c.votesB > 0 && <Muted>{c.votesA + c.votesB} votos</Muted>}
+            {role && c.status === "julgado" && c.pctA !== null && (
+              <Pill label={won ? "Você ganhou" : "Você perdeu"} tone={won ? "success" : "danger"} />
+            )}
+          </View>
+        </Card>
+      </FadeIn>
     </Pressable>
   );
 }

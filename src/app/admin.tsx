@@ -5,7 +5,7 @@ import CaseListItem from "@/components/CaseListItem";
 import { Body, Button, Card, ErrorText, Heading, Muted, Screen, Title } from "@/components/ui";
 import { adminAction, fetchAdmin } from "@/lib/api";
 import { useSession } from "@/lib/auth";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 import type { AdminData } from "@/lib/types";
 
 export default function AdminScreen() {
@@ -193,7 +193,7 @@ const s = StyleSheet.create({
   statValue: {
     color: colors.text,
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fonts.black,
     textAlign: "center",
   },
   actions: {

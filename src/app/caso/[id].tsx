@@ -1,17 +1,48 @@
-import type { GenerateMetadataFunction } from "expo-server";
-import { siteMeta } from "@/lib/meta";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Share, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Clipboard from "expo-clipboard";
+import { FadeIn, JudgingOverlay, Pill, SplitBar } from "@/components/motion";
 import { Body, Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import VerdictCard from "@/components/VerdictCard";
 import { answerCase, fetchCase, reportCase, setPublic, siteUrl, vote } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { addToHistory } from "@/lib/history";
 import { shareVerdict } from "@/lib/share";
-import { colors, radius } from "@/lib/theme";
+import { colors, fonts, radius } from "@/lib/theme";
 import { REPORT_REASONS, type CaseView, type PublicCase, type Role } from "@/lib/types";
+
+const native = Platform.OS !== "web";
+
+function PulsingHourglass() {
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1.14,
+          duration: 750,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: native,
+        }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 750,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: native,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.Text style={[s.hourglass, { transform: [{ scale: pulse }] }]} accessibilityLabel="Aguardando resposta">
+      ⏳
+    </Animated.Text>
+  );
+}
 
 export default function Caso() {
   const { id, t, dono } = useLocalSearchParams<{ id: string; t?: string; dono?: string }>();
@@ -195,240 +226,304 @@ export default function Caso() {
   const myPublic = role === "a" ? c.publicA : role === "b" ? c.publicB : false;
   const totalVotes = c.votesA + c.votesB;
   const votePctA = totalVotes > 0 ? Math.round((c.votesA / totalVotes) * 100) : 50;
-  const votePctB = 100 - votePctA;
   const myVote = view?.myVote;
 
+  const verdictSections: { key: string; heading: string; body: string; cardStyle?: ViewStyle }[] =
+    c.status === "julgado" && c.verdict
+      ? [
+          {
+            key: "analiseA",
+            heading: `🧐 Análise de ${c.nameA}`,
+            body: c.verdict.analiseA,
+            cardStyle: s.cardSideA,
+          },
+          {
+            key: "analiseB",
+            heading: `🧐 Análise de ${c.nameB}`,
+            body: c.verdict.analiseB,
+            cardStyle: s.cardSideB,
+          },
+          {
+            key: "veredito",
+            heading: "⚖️ Veredito",
+            body: c.verdict.veredito,
+            cardStyle: s.cardVeredito,
+          },
+          {
+            key: "justificativa",
+            heading: "📜 Justificativa",
+            body: c.verdict.justificativa,
+          },
+          {
+            key: "sentenca",
+            heading: "🔨 Sentença",
+            body: c.verdict.sentenca,
+            cardStyle: s.cardSentenca,
+          },
+          {
+            key: "sugestao",
+            heading: "💡 Sugestão",
+            body: c.verdict.sugestao,
+            cardStyle: s.cardSugestao,
+          },
+        ].filter((item) => Boolean(item.body))
+      : [];
+
   return (
-    <Screen center>
-      {c.status === "aguardando" && canAnswer ? (
-        <>
-          <Title>{`${c.nameA} te chamou pro julgamento`}</Title>
-          <Card>
-            <Muted>{c.title}</Muted>
-            <Field label="Sua versão" multiline value={story} onChangeText={setStory} />
-            <ErrorText>{error}</ErrorText>
-            <Button
-              label={sending ? "🔨 Preparando o veredito..." : "⚖️ Enviar minha versão"}
-              loading={sending}
-              onPress={() => void answer()}
-            />
-          </Card>
-        </>
-      ) : null}
-
-      {c.status === "aguardando" && !canAnswer && role === "a" && inviteLink ? (
-        <>
-          <Title>{`Agora envie o link para ${c.nameB}`}</Title>
-          <Card>
-            <Muted>{inviteLink}</Muted>
-            <Button label="📨 Enviar convite" onPress={() => void invite(inviteLink)} />
-            <Button
-              label={copied ? "✅ Link copiado!" : "Copiar link"}
-              variant="ghost"
-              onPress={() => void copy(inviteLink)}
-            />
-            <Muted>O veredito aparece aqui assim que {c.nameB} responder.</Muted>
-          </Card>
-        </>
-      ) : null}
-
-      {c.status === "aguardando" && !canAnswer && !(role === "a" && inviteLink) ? (
-        <>
-          <Title>{`Aguardando ${c.nameB}`}</Title>
-          <Muted>Assim que {c.nameB} contar a versão, o veredito aparece aqui.</Muted>
-          <Button label="Atualizar" onPress={() => void refresh()} />
-        </>
-      ) : null}
-
-      {c.status === "julgado" && c.verdict ? (
-        <>
-          <View style={s.cardWrap}>
-            <VerdictCard ref={cardRef} c={c} />
-          </View>
-          <Button label="📲 Compartilhar resultado" onPress={() => void shareResult(c)} />
-
-          {[
-            [`Análise de ${c.nameA}`, c.verdict.analiseA],
-            [`Análise de ${c.nameB}`, c.verdict.analiseB],
-            ["Veredito", c.verdict.veredito],
-            ["Justificativa", c.verdict.justificativa],
-            ["Sentença", c.verdict.sentenca],
-            ["Sugestão", c.verdict.sugestao],
-          ]
-            .filter(([, v]) => Boolean(v))
-            .map(([heading, body]) => (
-              <Card key={heading}>
-                <Heading>{heading}</Heading>
-                <Body>{body}</Body>
+    <View style={s.root}>
+      <Screen center={c.status === "aguardando"}>
+        {c.status === "aguardando" && canAnswer ? (
+          <FadeIn>
+            <View style={s.waitBlock}>
+              <Title>{`${c.nameA} te chamou pro julgamento`}</Title>
+              <Card>
+                <Muted>{c.title}</Muted>
+                <Field label="Sua versão" multiline value={story} onChangeText={setStory} />
+                <ErrorText>{error}</ErrorText>
+                <Button
+                  label={sending ? "🔨 Preparando o veredito..." : "⚖️ Enviar minha versão"}
+                  loading={sending}
+                  onPress={() => void answer()}
+                />
               </Card>
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {c.status === "aguardando" && !canAnswer && role === "a" && inviteLink ? (
+          <FadeIn>
+            <View style={s.waitBlock}>
+              <PulsingHourglass />
+              <Pill label="AGUARDANDO O OUTRO LADO" tone="warning" />
+              <Title>{`Envie o link para ${c.nameB}`}</Title>
+              <Card>
+                <View style={s.linkBox}>
+                  <Text style={s.linkText} selectable>
+                    {inviteLink}
+                  </Text>
+                </View>
+                <Button label="📨 Enviar convite" onPress={() => void invite(inviteLink)} />
+                <Button
+                  label={copied ? "✅ Link copiado!" : "Copiar link"}
+                  variant="ghost"
+                  onPress={() => void copy(inviteLink)}
+                />
+                <Muted>O veredito aparece aqui automaticamente assim que {c.nameB} responder.</Muted>
+              </Card>
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {c.status === "aguardando" && !canAnswer && !(role === "a" && inviteLink) ? (
+          <FadeIn>
+            <View style={s.waitBlock}>
+              <PulsingHourglass />
+              <Pill label="EM ANDAMENTO" tone="accent" />
+              <Title>{`Aguardando ${c.nameB}`}</Title>
+              <Muted>Assim que {c.nameB} contar a versão, o veredito aparece aqui.</Muted>
+              <Button label="Atualizar" onPress={() => void refresh()} />
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {c.status === "julgado" && c.verdict ? (
+          <>
+            <FadeIn delay={0}>
+              <View style={s.cardWrap}>
+                <VerdictCard ref={cardRef} c={c} animate />
+              </View>
+            </FadeIn>
+
+            <FadeIn delay={160}>
+              <Button label="📲 Compartilhar resultado" onPress={() => void shareResult(c)} />
+            </FadeIn>
+
+            {verdictSections.map((sec, i) => (
+              <FadeIn key={sec.key} delay={(i + 3) * 80}>
+                <View style={[s.verdictCard, sec.cardStyle]}>
+                  <Heading>{sec.heading}</Heading>
+                  <Body>{sec.body}</Body>
+                </View>
+              </FadeIn>
             ))}
 
-          {role && c.mode === "duelo" ? (
-            <Card>
-              <Heading>🏛️ Tribunal do Povo</Heading>
-              <Body>
-                {c.isPublic
-                  ? "Publicado no Tribunal do Povo 🏛️"
-                  : "Se os dois lados autorizarem, esse caso aparece pro povo votar."}
-              </Body>
-              <Muted>
-                {`${c.nameA}: ${c.publicA ? "✅ autorizou" : "⏳ pendente"} • ${c.nameB}: ${c.publicB ? "✅ autorizou" : "⏳ pendente"}`}
-              </Muted>
-              <Button
-                label={myPublic ? "Retirar minha autorização" : "Autorizar no Tribunal do Povo"}
-                variant={myPublic ? "ghost" : "primary"}
-                loading={pubLoading}
-                onPress={() => void togglePublic(!myPublic)}
-              />
-            </Card>
-          ) : null}
-
-          {c.mode === "rapido" && role === "a" ? (
-            <Muted>Casos no modo Rápido não vão pro Tribunal do Povo (a outra pessoa não participou).</Muted>
-          ) : null}
-
-          {c.isPublic ? (
-            <Card>
-              <Heading>O que o povo acha?</Heading>
-              {totalVotes === 0 ? (
-                <Muted>Seja o primeiro a votar</Muted>
-              ) : (
-                <View style={s.voteStats}>
-                  <View style={s.voteRow}>
-                    <Text style={[s.voteLabel, s.sideA]}>
-                      {c.nameA} {votePctA}% ({c.votesA})
-                    </Text>
-                    <Text style={[s.voteLabel, s.sideB]}>
-                      ({c.votesB}) {votePctB}% {c.nameB}
-                    </Text>
-                  </View>
-                  <View style={s.barTrack}>
-                    {c.votesA > 0 ? <View style={[s.barA, { flex: c.votesA }]} /> : null}
-                    {c.votesB > 0 ? <View style={[s.barB, { flex: c.votesB }]} /> : null}
-                  </View>
-                </View>
-              )}
-
-              {session ? (
-                <View style={s.voteActions}>
-                  <Button
-                    label={`Concordo com ${c.nameA}`}
-                    variant={myVote?.side === "a" ? "primary" : "ghost"}
-                    disabled={voteLoading}
-                    onPress={() => void sendVote({ side: myVote?.side === "a" ? null : "a" })}
-                  />
-                  <Button
-                    label={`Concordo com ${c.nameB}`}
-                    variant={myVote?.side === "b" ? "primary" : "ghost"}
-                    disabled={voteLoading}
-                    onPress={() => void sendVote({ side: myVote?.side === "b" ? null : "b" })}
-                  />
-                  <Button
-                    label={`😂 Engraçado (${c.funnyCount})`}
-                    variant={myVote?.funny ? "primary" : "ghost"}
-                    disabled={voteLoading}
-                    onPress={() => void sendVote({ funny: !myVote?.funny })}
-                  />
-                </View>
-              ) : (
-                <View style={s.voteActions}>
-                  <Muted>Entre para votar e reagir a este caso.</Muted>
-                  <Button label="Entrar" onPress={goLogin} />
-                </View>
-              )}
-            </Card>
-          ) : null}
-
-          {c.isPublic ? (
-            <View style={s.reportBox}>
-              <Pressable onPress={() => setReportOpen((v) => !v)} accessibilityRole="button">
-                <Text style={s.reportLink}>Denunciar caso</Text>
-              </Pressable>
-
-              {reportOpen ? (
+            {role && c.mode === "duelo" ? (
+              <FadeIn delay={(verdictSections.length + 3) * 80}>
                 <Card>
-                  <Heading>Denunciar caso</Heading>
-                  {reportSent ? (
-                    <Body>Denúncia enviada. Obrigado!</Body>
-                  ) : session ? (
-                    <>
-                      <View style={s.chips}>
-                        {REPORT_REASONS.map((reason) => (
-                          <Chip
-                            key={reason}
-                            label={reason}
-                            selected={reportReason === reason}
-                            onPress={() => setReportReason(reason)}
-                          />
-                        ))}
-                      </View>
-                      <Button
-                        label="Enviar denúncia"
-                        loading={reportSending}
-                        onPress={() => void submitReport()}
-                      />
-                    </>
+                  <Heading>🏛️ Tribunal do Povo</Heading>
+                  <Body>
+                    {c.isPublic
+                      ? "Publicado no Tribunal do Povo 🏛️"
+                      : "Se os dois lados autorizarem, esse caso aparece pro povo votar."}
+                  </Body>
+                  <Muted>
+                    {`${c.nameA}: ${c.publicA ? "✅ autorizou" : "⏳ pendente"} • ${c.nameB}: ${c.publicB ? "✅ autorizou" : "⏳ pendente"}`}
+                  </Muted>
+                  <Button
+                    label={myPublic ? "Retirar minha autorização" : "Autorizar no Tribunal do Povo"}
+                    variant={myPublic ? "ghost" : "primary"}
+                    loading={pubLoading}
+                    onPress={() => void togglePublic(!myPublic)}
+                  />
+                </Card>
+              </FadeIn>
+            ) : null}
+
+            {c.mode === "rapido" && role === "a" ? (
+              <Muted>Casos no modo Rápido não vão pro Tribunal do Povo (a outra pessoa não participou).</Muted>
+            ) : null}
+
+            {c.isPublic ? (
+              <FadeIn delay={(verdictSections.length + 4) * 80}>
+                <Card>
+                  <Heading>O que o povo acha?</Heading>
+                  {totalVotes === 0 ? (
+                    <Muted>Seja o primeiro a votar</Muted>
                   ) : (
-                    <>
-                      <Muted>Entre para enviar uma denúncia.</Muted>
+                    <View style={s.voteStats}>
+                      <SplitBar nameA={c.nameA} nameB={c.nameB} pctA={votePctA} height={12} />
+                      <Muted>{`${c.votesA} x ${c.votesB} (${totalVotes} ${totalVotes === 1 ? "voto" : "votos"})`}</Muted>
+                    </View>
+                  )}
+
+                  {session ? (
+                    <View style={s.voteActions}>
+                      <Button
+                        label={`Concordo com ${c.nameA}`}
+                        variant={myVote?.side === "a" ? "primary" : "ghost"}
+                        disabled={voteLoading}
+                        onPress={() => void sendVote({ side: myVote?.side === "a" ? null : "a" })}
+                      />
+                      <Button
+                        label={`Concordo com ${c.nameB}`}
+                        variant={myVote?.side === "b" ? "primary" : "ghost"}
+                        disabled={voteLoading}
+                        onPress={() => void sendVote({ side: myVote?.side === "b" ? null : "b" })}
+                      />
+                      <Button
+                        label={`😂 Engraçado (${c.funnyCount})`}
+                        variant={myVote?.funny ? "primary" : "ghost"}
+                        disabled={voteLoading}
+                        onPress={() => void sendVote({ funny: !myVote?.funny })}
+                      />
+                    </View>
+                  ) : (
+                    <View style={s.voteActions}>
+                      <Muted>Entre para votar e reagir a este caso.</Muted>
                       <Button label="Entrar" onPress={goLogin} />
-                    </>
+                    </View>
                   )}
                 </Card>
-              ) : null}
-            </View>
-          ) : null}
+              </FadeIn>
+            ) : null}
 
-          <Button label="Abrir meu caso" variant="ghost" onPress={() => router.replace("/novo" as Href)} />
-          <Muted>Julgamentos fictícios, gerados por IA, só para entretenimento.</Muted>
-        </>
-      ) : null}
+            {c.isPublic ? (
+              <View style={s.reportBox}>
+                <Pressable onPress={() => setReportOpen((v) => !v)} accessibilityRole="button" style={s.reportTrigger}>
+                  <Text style={s.reportLink}>Denunciar caso</Text>
+                </Pressable>
 
-      {canAnswer ? null : <ErrorText>{error}</ErrorText>}
-    </Screen>
+                {reportOpen ? (
+                  <Card>
+                    <Heading>Denunciar caso</Heading>
+                    {reportSent ? (
+                      <Body>Denúncia enviada. Obrigado!</Body>
+                    ) : session ? (
+                      <>
+                        <View style={s.chips}>
+                          {REPORT_REASONS.map((reason) => (
+                            <Chip
+                              key={reason}
+                              label={reason}
+                              selected={reportReason === reason}
+                              onPress={() => setReportReason(reason)}
+                            />
+                          ))}
+                        </View>
+                        <Button label="Enviar denúncia" loading={reportSending} onPress={() => void submitReport()} />
+                      </>
+                    ) : (
+                      <>
+                        <Muted>Entre para enviar uma denúncia.</Muted>
+                        <Button label="Entrar" onPress={goLogin} />
+                      </>
+                    )}
+                  </Card>
+                ) : null}
+              </View>
+            ) : null}
+
+            <Button label="Abrir meu caso" variant="ghost" onPress={() => router.replace("/novo" as Href)} />
+            <Muted>Julgamentos fictícios, gerados por IA, só para entretenimento.</Muted>
+          </>
+        ) : null}
+
+        {canAnswer ? null : <ErrorText>{error}</ErrorText>}
+      </Screen>
+
+      <JudgingOverlay visible={sending} />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  waitBlock: {
+    alignItems: "center",
+    gap: 16,
+    width: "100%",
+  },
+  hourglass: {
+    fontSize: 56,
+    lineHeight: 64,
+  },
+  linkBox: {
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: 14,
+  },
+  linkText: {
+    color: colors.accent,
+    fontSize: 14,
+    fontFamily: fonts.bold,
+    textAlign: "center",
+  },
   cardWrap: {
     alignItems: "center",
     width: "100%",
   },
+  verdictCard: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 10,
+  },
+  cardSideA: {
+    borderLeftWidth: 4,
+    borderLeftColor: colors.sideA,
+  },
+  cardSideB: {
+    borderLeftWidth: 4,
+    borderLeftColor: colors.sideB,
+  },
+  cardVeredito: {
+    backgroundColor: "rgba(176, 124, 255, 0.12)",
+    borderColor: colors.accent,
+  },
+  cardSentenca: {
+    borderColor: "#FACC15",
+  },
+  cardSugestao: {
+    borderColor: colors.sideA,
+  },
   voteStats: {
     gap: 8,
-  },
-  voteRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  voteLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    flexShrink: 1,
-  },
-  sideA: {
-    color: colors.sideA,
-  },
-  sideB: {
-    color: colors.sideB,
-    textAlign: "right",
-  },
-  barTrack: {
-    width: "100%",
-    height: 12,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-    flexDirection: "row",
-    backgroundColor: colors.bg,
-  },
-  barA: {
-    height: "100%",
-    backgroundColor: colors.sideA,
-  },
-  barB: {
-    height: "100%",
-    backgroundColor: colors.sideB,
   },
   voteActions: {
     gap: 8,
@@ -436,9 +531,15 @@ const s = StyleSheet.create({
   reportBox: {
     gap: 10,
   },
+  reportTrigger: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   reportLink: {
     color: colors.muted,
     fontSize: 13,
+    fontFamily: fonts.bold,
     textAlign: "center",
     textDecorationLine: "underline",
   },
@@ -448,26 +549,3 @@ const s = StyleSheet.create({
     gap: 8,
   },
 });
-
-// Link preview per case: the invited side sees "X te chamou", a judged case shows the score and the card phrase.
-export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
-  const id = String(params.id);
-  if (!request) return siteMeta(request);
-  try {
-    const url = new URL(request.url);
-    const t = url.searchParams.get("t");
-    const res = await fetch(`${url.origin}/api/cases/${encodeURIComponent(id)}${t ? `?t=${encodeURIComponent(t)}` : ""}`);
-    if (!res.ok) return siteMeta(request);
-    const { case: c, canAnswer } = (await res.json()) as CaseView;
-    const description =
-      c.status === "julgado" && c.verdict
-        ? `${c.nameA} ${c.verdict.pctA}% x ${100 - c.verdict.pctA}% ${c.nameB}. "${c.verdict.frase}"`
-        : canAnswer
-          ? `${c.nameA} te chamou pro julgamento! Conte a sua versão e descubra quem tá certo.`
-          : `${c.nameA} x ${c.nameB}: o julgamento está em andamento.`;
-    // never put the invite token in og:url, so a re-shared preview can't hand out the answer link
-    return siteMeta(request, { title: c.title, description, path: `/caso/${id}` });
-  } catch {
-    return siteMeta(request);
-  }
-};

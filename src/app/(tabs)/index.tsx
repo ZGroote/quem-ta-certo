@@ -1,32 +1,102 @@
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { GenerateMetadataFunction } from "expo-server";
-import { siteMeta } from "@/lib/meta";
-import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
+import { FadeIn, SectionLabel } from "@/components/motion";
 import { Button, Muted, Screen, Title } from "@/components/ui";
-import { colors, radius } from "@/lib/theme";
+import { fetchPublic } from "@/lib/api";
+import { siteMeta } from "@/lib/meta";
+import { colors, fonts, radius } from "@/lib/theme";
+import type { CaseSummary } from "@/lib/types";
+
+const native = Platform.OS !== "web";
 
 const BUBBLES = [
-  { side: "A" as const, text: "Foi só uma fatia!" },
-  { side: "B" as const, text: "Eram três!" },
-  { side: "A" as const, text: "Você sempre faz isso!" },
+  { side: "A" as const, text: "Foi só uma fatia!", delay: 300 },
+  { side: "B" as const, text: "Eram três!", delay: 900 },
+  { side: "A" as const, text: "Você sempre faz isso!", delay: 1500 },
 ];
 
-export default function HomeScreen() {
+const STEPS = [
+  { emoji: "✍️", title: "Conte sua versão" },
+  { emoji: "🔗", title: "Mande o link pro outro lado" },
+  { emoji: "⚖️", title: "A IA dá o veredito" },
+];
+
+function ChatBubble({ side, text, delay }: { side: "A" | "B"; text: string; delay: number }) {
+  const x = useRef(new Animated.Value(side === "A" ? -20 : 20)).current;
+  useEffect(() => {
+    Animated.timing(x, {
+      toValue: 0,
+      duration: 420,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: native,
+    }).start();
+  }, [delay, x]);
+
   return (
-    <Screen center>
+    <FadeIn delay={delay} from={6}>
+      <Animated.View style={[s.bubble, side === "A" ? s.bubbleA : s.bubbleB, { transform: [{ translateX: x }] }]}>
+        <Text style={s.bubbleText}>{text}</Text>
+      </Animated.View>
+    </FadeIn>
+  );
+}
+
+export default function HomeScreen() {
+  const floatY = useRef(new Animated.Value(0)).current;
+  const [trending, setTrending] = useState<CaseSummary[]>([]);
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatY, {
+          toValue: -6,
+          duration: 1400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: native,
+        }),
+        Animated.timing(floatY, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: native,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [floatY]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublic("engracados")
+      .then((r) => {
+        if (active) setTrending(r.cases.slice(0, 3));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <Screen>
       <View style={s.hero}>
-        <Text style={s.scale} accessibilityElementsHidden>
+        <Animated.Text
+          style={[s.scale, { transform: [{ translateY: floatY }] }]}
+          accessibilityLabel="Balança da justiça"
+        >
           ⚖️
-        </Text>
+        </Animated.Text>
         <Title accent="Certo?">Quem Tá</Title>
         <Muted>Você discute. A gente julga.</Muted>
       </View>
 
       <View style={s.chat}>
         {BUBBLES.map((b, i) => (
-          <View key={i} style={[s.bubble, b.side === "A" ? s.bubbleA : s.bubbleB]}>
-            <Text style={s.bubbleText}>{b.text}</Text>
-          </View>
+          <ChatBubble key={i} side={b.side} text={b.text} delay={b.delay} />
         ))}
       </View>
 
@@ -35,6 +105,35 @@ export default function HomeScreen() {
       </Text>
 
       <Button label="⚖️ Abrir meu caso" onPress={() => router.push("/novo" as Href)} />
+
+      <View style={s.section}>
+        <SectionLabel>Como funciona</SectionLabel>
+        <View style={s.stepsList}>
+          {STEPS.map((step, i) => (
+            <FadeIn key={step.title} delay={1800 + i * 120} style={{ flex: 1 }}>
+              <View style={s.stepCard} accessible accessibilityLabel={`Passo ${i + 1}: ${step.title}`}>
+                <Text style={s.stepEmoji}>{step.emoji}</Text>
+                <Text style={s.stepTitle}>{step.title}</Text>
+              </View>
+            </FadeIn>
+          ))}
+        </View>
+      </View>
+
+      {/* one line, so the home fits on one screen (user asked for no scrolling) */}
+      {trending[0] ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push(`/caso/${trending[0].id}` as Href)}
+          style={({ pressed }) => [s.trending, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={s.trendingLabel}>🔥 EM ALTA</Text>
+          <Text style={s.trendingTitle} numberOfLines={1}>
+            {trending[0].title}
+          </Text>
+          <Text style={s.trendingArrow}>›</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={s.footer}>
         Julgamentos fictícios, gerados por IA, só para entretenimento. Um produto DRTechnology
@@ -47,18 +146,18 @@ const s = StyleSheet.create({
   hero: {
     alignItems: "center",
     gap: 8,
-    marginBottom: 8,
+    marginTop: 4,
   },
   scale: {
-    fontSize: 64,
-    lineHeight: 74,
+    fontSize: 60,
+    lineHeight: 70,
   },
   chat: {
     gap: 10,
-    marginVertical: 8,
+    marginVertical: 4,
   },
   bubble: {
-    maxWidth: "80%",
+    maxWidth: "82%",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: radius.lg,
@@ -76,23 +175,68 @@ const s = StyleSheet.create({
   bubbleText: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: fonts.bold,
   },
   tagline: {
     color: colors.text,
     fontSize: 20,
-    fontWeight: "700",
+    fontFamily: fonts.extrabold,
     textAlign: "center",
-    marginVertical: 8,
+    marginVertical: 4,
   },
   taglineAccent: {
     color: colors.accent,
+    fontFamily: fonts.black,
   },
+  section: {
+    gap: 12,
+    marginTop: 8,
+  },
+  stepsList: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  stepCard: {
+    flex: 1,
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  stepEmoji: {
+    fontSize: 22,
+  },
+  stepTitle: {
+    color: colors.text,
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: fonts.extrabold,
+    textAlign: "center",
+  },
+  trending: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  trendingLabel: { color: "#FACC15", fontFamily: fonts.black, fontSize: 11, letterSpacing: 1 },
+  trendingTitle: { flex: 1, color: colors.text, fontFamily: fonts.bold, fontSize: 14 },
+  trendingArrow: { color: colors.muted, fontFamily: fonts.black, fontSize: 20 },
   footer: {
     color: colors.muted,
     fontSize: 12,
+    fontFamily: fonts.semibold,
     textAlign: "center",
-    marginTop: 8,
+    marginTop: 12,
     lineHeight: 18,
   },
 });

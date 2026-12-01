@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { router, type Href } from "expo-router";
-import { Button, Chip, ErrorText, Muted, Screen, Title } from "@/components/ui";
+import { Button, Chip, ErrorText, Heading, Muted, Screen, Title } from "@/components/ui";
 import CaseListItem from "@/components/CaseListItem";
+import { FadeIn } from "@/components/motion";
 import { fetchPublic } from "@/lib/api";
 import type { CaseSummary } from "@/lib/types";
 
@@ -44,9 +45,30 @@ export default function Publicos() {
         <Chip label="Recentes" selected={sort === "recentes"} onPress={() => setSort("recentes")} />
       </View>
       {items.map((c, i) => (
-        <CaseListItem key={c.id} c={c} href={`/caso/${c.id}`} rank={sort === "engracados" ? i + 1 : undefined} />
+        <FadeIn key={c.id} delay={i * 80}>
+          <CaseListItem c={c} href={`/caso/${c.id}`} rank={sort === "engracados" ? i + 1 : undefined} />
+        </FadeIn>
       ))}
       {!loading && !items.length && (
+        <View
+          style={{
+            alignItems: "center",
+            gap: 12,
+            padding: 24,
+            borderRadius: 24,
+            backgroundColor: "#17131F",
+            borderWidth: 1,
+            borderColor: "#2A2433",
+          }}
+        >
+          <Muted>⚖️</Muted>
+          <Heading>Nenhuma treta no tribunal ainda</Heading>
+          <Muted>Abra seu caso e convide os dois lados a publicar. A plateia já está a postos!</Muted>
+          <Button label="Abrir meu caso" onPress={() => router.push("/novo" as Href)} />
+        </View>
+      )}
+      {/* Empty state handled above. */}
+      {false && (
         <>
           <Muted>Nenhum caso público ainda. Abra o seu e autorize publicar!</Muted>
           <Button label="Abrir meu caso" onPress={() => router.push("/novo" as Href)} />

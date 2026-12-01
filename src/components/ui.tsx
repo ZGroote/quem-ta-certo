@@ -1,5 +1,14 @@
 // Shared UI primitives. Keep screens built from these so the look stays consistent on iOS, Android and web.
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 import { useContext } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderHeightContext } from "expo-router/react-navigation";
@@ -11,7 +20,11 @@ export function Screen({ children, center }: { children: React.ReactNode; center
   return (
     <SafeAreaView style={s.screen} edges={hasHeader ? ["left", "right"] : ["top", "left", "right"]}>
       <View pointerEvents="none" style={s.glow} />
-      <ScrollView contentContainerStyle={[s.content, center && s.center]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[s.content, center && s.center]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={s.column}>{children}</View>
       </ScrollView>
     </SafeAreaView>
@@ -28,14 +41,26 @@ export function Title({ children, accent }: { children: string; accent?: string 
 }
 
 export const Heading = ({ children }: { children: React.ReactNode }) => (
-  <Text style={s.heading} accessibilityRole="header">{children}</Text>
+  <Text style={s.heading} accessibilityRole="header">
+    {children}
+  </Text>
 );
 export const Body = ({ children }: { children: React.ReactNode }) => <Text style={s.body}>{children}</Text>;
 
-export const Muted =({ children }: { children: React.ReactNode }) => <Text style={s.muted}>{children}</Text>;
+export const Muted = ({ children }: { children: React.ReactNode }) => <Text style={s.muted}>{children}</Text>;
 
-export function Button({ label, onPress, loading, disabled, variant = "primary" }: {
-  label: string; onPress: () => void; loading?: boolean; disabled?: boolean; variant?: "primary" | "ghost";
+export function Button({
+  label,
+  onPress,
+  loading,
+  disabled,
+  variant = "primary",
+}: {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  variant?: "primary" | "ghost";
 }) {
   const off = disabled || loading;
   return (
@@ -84,28 +109,71 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
 export const Card = ({ children }: { children: React.ReactNode }) => <View style={s.card}>{children}</View>;
 
 export const ErrorText = ({ children }: { children?: string | null }) =>
-  children ? <Text style={s.error} accessibilityRole="alert">{children}</Text> : null;
+  children ? (
+    <Text style={s.error} accessibilityRole="alert">
+      {children}
+    </Text>
+  ) : null;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   // Soft purple light at the top, like the demo; boxShadow blurs on iOS, Android and web.
-  glow: { position: "absolute", top: -60, alignSelf: "center", width: 240, height: 60, borderRadius: 120, backgroundColor: colors.glow, boxShadow: `0 0 140px 120px ${colors.glow}` },
+  glow: {
+    position: "absolute",
+    top: -60,
+    alignSelf: "center",
+    width: 240,
+    height: 60,
+    borderRadius: 120,
+    backgroundColor: colors.glow,
+    boxShadow: `0 0 140px 120px ${colors.glow}`,
+  },
   content: { flexGrow: 1, padding: 20, paddingBottom: 48 },
   center: { justifyContent: "center" },
   column: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },
   title: { color: colors.text, fontSize: 30, fontFamily: fonts.black, textAlign: "center", lineHeight: 36 },
   muted: { color: colors.muted, fontSize: 15, fontFamily: fonts.semibold, textAlign: "center", lineHeight: 21 },
-  btn: { backgroundColor: colors.accentStrong, borderRadius: radius.md, paddingVertical: 16, alignItems: "center", minHeight: 52, justifyContent: "center" },
+  btn: {
+    backgroundColor: colors.accentStrong,
+    borderRadius: radius.md,
+    paddingVertical: 16,
+    alignItems: "center",
+    minHeight: 52,
+    justifyContent: "center",
+  },
   btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.border },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   heading: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
   body: { color: colors.text, fontSize: 15, lineHeight: 22, opacity: 0.92, fontFamily: fonts.regular },
   btnText: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  chip: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
   chipOn: { backgroundColor: colors.accentStrong, borderColor: colors.accent },
   chipText: { color: colors.text, fontFamily: fonts.bold },
   label: { color: colors.muted, fontSize: 13, fontFamily: fonts.bold },
-  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, padding: 14, fontSize: 16, fontFamily: fonts.semibold },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    color: colors.text,
+    padding: 14,
+    fontSize: 16,
+    fontFamily: fonts.semibold,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 12,
+  },
   error: { color: "#FF8A93", textAlign: "center", fontFamily: fonts.bold },
 });

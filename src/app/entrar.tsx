@@ -17,7 +17,8 @@ export default function Entrar() {
   const [error, setError] = useState("");
 
   // only internal paths: an external URL in ?volta= would be an open redirect
-  const goBack = () => router.replace((volta && volta.startsWith("/") && !volta.startsWith("//") ? volta : "/") as Href);
+  const goBack = () =>
+    router.replace((volta && volta.startsWith("/") && !volta.startsWith("//") ? volta : "/") as Href);
 
   // Arrived from the e-mail link: log in right away. Our own template sends ?token_hash=; Supabase's
   // default e-mail comes back with the session in the #fragment instead.
@@ -72,7 +73,16 @@ export default function Entrar() {
       <Screen center>
         <Title>{loading ? "🔑 Entrando..." : "Ops"}</Title>
         <ErrorText>{error}</ErrorText>
-        {!loading && <Button label="Pedir outro" onPress={() => { setFromLink(false); setError(""); router.replace("/entrar" as Href); }} />}
+        {!loading && (
+          <Button
+            label="Pedir outro"
+            onPress={() => {
+              setFromLink(false);
+              setError("");
+              router.replace("/entrar" as Href);
+            }}
+          />
+        )}
       </Screen>
     );
   }
@@ -112,7 +122,7 @@ export default function Entrar() {
               ? "Você recebe 6 números e digita aqui. Funciona mesmo abrindo o e-mail em outro aparelho."
               : codeLoginEnabled
                 ? "Você recebe um botão. Abra o e-mail neste aparelho e toque nele pra entrar."
-                : "Você recebe um e-mail (em inglês, \"Your sign-in link\"). Abra neste aparelho e toque em \"Sign in\"."}
+                : 'Você recebe um e-mail (em inglês, "Your sign-in link"). Abra neste aparelho e toque em "Sign in".'}
           </Muted>
           <Button
             label={metodo === "codigo" ? "Enviar código" : "Enviar link"}
@@ -123,7 +133,13 @@ export default function Entrar() {
       ) : metodo === "codigo" ? (
         <>
           <Muted>Enviamos um código para {email}. Confira também o spam.</Muted>
-          <Field label="Código de 6 dígitos" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+          <Field
+            label="Código de 6 dígitos"
+            value={code}
+            onChangeText={setCode}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
           <Button label="Entrar" loading={loading} onPress={() => void enter()} />
           <Button label="Reenviar código" variant="ghost" onPress={() => void send()} />
           <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
@@ -131,7 +147,9 @@ export default function Entrar() {
       ) : (
         <>
           <Title>📩 Confira seu e-mail</Title>
-          <Muted>Enviamos um link para {email}. Abra neste aparelho e toque no link do e-mail. Confira também o spam.</Muted>
+          <Muted>
+            Enviamos um link para {email}. Abra neste aparelho e toque no link do e-mail. Confira também o spam.
+          </Muted>
           <Button label="Reenviar link" variant="ghost" loading={loading} onPress={() => void send()} />
           <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
         </>
