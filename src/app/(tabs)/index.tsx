@@ -69,6 +69,7 @@ export default function HomeScreen() {
           useNativeDriver: native,
         }),
       ]),
+      { iterations: native ? -1 : 3 }, // web has no native driver: don't run JS every frame forever
     );
     loop.start();
     return () => loop.stop();

@@ -1,6 +1,7 @@
 import { forwardRef, type ComponentRef, type Ref } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { SplitBar } from "@/components/motion";
+import { GLOW } from "@/components/ui";
 import { colors, fonts, radius } from "@/lib/theme";
 import type { PublicCase } from "@/lib/types";
 
@@ -14,8 +15,8 @@ const VerdictCard = forwardRef<View, { c: PublicCase; animate?: boolean }>(funct
 
   return (
     <View ref={ref as Ref<ComponentRef<typeof View>>} collapsable={false} style={s.card}>
-      <View pointerEvents="none" style={s.glowTop} />
-      <View pointerEvents="none" style={s.glowBottom} />
+      <Image source={GLOW} pointerEvents="none" style={s.glowTop} />
+      <Image source={GLOW} pointerEvents="none" style={s.glowBottom} />
 
       <View style={s.header}>
         <Text style={s.brand}>⚖️ Quem Tá Certo?</Text>
@@ -59,28 +60,9 @@ const s = StyleSheet.create({
     alignSelf: "center",
     overflow: "hidden",
   },
-  // soft purple light (boxShadow blurs on iOS, Android and web) instead of hard-edged circles
-  glowTop: {
-    position: "absolute",
-    top: -40,
-    alignSelf: "center",
-    width: 160,
-    height: 40,
-    borderRadius: 80,
-    backgroundColor: colors.glow,
-    boxShadow: `0 0 120px 110px ${colors.glow}`,
-  },
-  glowBottom: {
-    position: "absolute",
-    bottom: -30,
-    alignSelf: "center",
-    width: 120,
-    height: 30,
-    borderRadius: 60,
-    backgroundColor: colors.glow,
-    opacity: 0.6,
-    boxShadow: `0 0 100px 80px ${colors.glow}`,
-  },
+  // soft purple light: pre-blurred PNG (cheap to paint, and html2canvas/view-shot capture it as-is)
+  glowTop: { position: "absolute", top: -270, alignSelf: "center", width: 620, height: 500 },
+  glowBottom: { position: "absolute", bottom: -210, alignSelf: "center", width: 480, height: 390, opacity: 0.6 },
   header: {
     alignItems: "center",
     gap: 12,

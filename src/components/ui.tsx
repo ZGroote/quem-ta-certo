@@ -1,6 +1,7 @@
 // Shared UI primitives. Keep screens built from these so the look stays consistent on iOS, Android and web.
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,12 +15,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { colors, fonts, radius } from "@/lib/theme";
 
+// Pre-blurred PNG instead of a huge boxShadow blur: same look, no expensive repaint while things animate or scroll.
+export const GLOW = require("../../assets/images/glow.png");
+
 export function Screen({ children, center }: { children: React.ReactNode; center?: boolean }) {
   // Under a stack header the header already covers the top inset; tab screens have no header.
   const hasHeader = (useContext(HeaderHeightContext) ?? 0) > 0;
   return (
     <SafeAreaView style={s.screen} edges={hasHeader ? ["left", "right"] : ["top", "left", "right"]}>
-      <View pointerEvents="none" style={s.glow} />
+      <Image source={GLOW} pointerEvents="none" style={s.glow} />
       <ScrollView
         contentContainerStyle={[s.content, center && s.center]}
         keyboardShouldPersistTaps="handled"
@@ -117,17 +121,8 @@ export const ErrorText = ({ children }: { children?: string | null }) =>
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  // Soft purple light at the top, like the demo; boxShadow blurs on iOS, Android and web.
-  glow: {
-    position: "absolute",
-    top: -60,
-    alignSelf: "center",
-    width: 240,
-    height: 60,
-    borderRadius: 120,
-    backgroundColor: colors.glow,
-    boxShadow: `0 0 140px 120px ${colors.glow}`,
-  },
+  // Soft purple light at the top, like the demo (see GLOW).
+  glow: { position: "absolute", top: -320, alignSelf: "center", width: 760, height: 580 },
   content: { flexGrow: 1, padding: 20, paddingBottom: 48 },
   center: { justifyContent: "center" },
   column: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },

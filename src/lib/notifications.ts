@@ -31,6 +31,7 @@ export function useNotifications() {
     }
     void refresh();
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       void refresh();
     }, 30000);
     return () => clearInterval(timer);
