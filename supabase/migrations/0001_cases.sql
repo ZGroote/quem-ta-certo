@@ -16,3 +16,5 @@ create table public.cases (
 );
 
 alter table public.cases enable row level security;
+revoke all on public.cases from anon, authenticated;
+grant select, insert, update on public.cases to service_role;
