@@ -40,8 +40,14 @@ export async function accessToken(): Promise<string | null> {
 export const CODE_MARKER = "quemtacerto://codigo";
 
 async function sendOtp(email: string, emailRedirectTo: string) {
-  const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo } });
-  if (error) throw new Error(error.message.includes("rate") ? "Muitas tentativas. Espere um pouco." : "Não deu pra enviar o e-mail.");
+  const { error } = await supabase().auth.signInWithOtp({
+    email: email.trim(),
+    options: { shouldCreateUser: true, emailRedirectTo },
+  });
+  if (error)
+    throw new Error(
+      error.message.includes("rate") ? "Muitas tentativas. Espere um pouco." : "Não deu pra enviar o e-mail.",
+    );
 }
 
 export const sendCode = (email: string) => sendOtp(email, CODE_MARKER);
@@ -80,6 +86,30 @@ export async function verifyLink(tokenHash: string) {
 }
 
 export const signOut = () => supabase().auth.signOut();
+
+// E-mail + password: works without sending any e-mail (Supabase's free sender only mails project members),
+// as long as "Confirm email" is off in Supabase > Authentication > Sign In / Providers > Email.
+const authError = (msg: string) => {
+  if (/already registered|already been registered/i.test(msg)) return 'Esse e-mail já tem conta. Use "Já tenho conta".';
+  if (/invalid login credentials/i.test(msg)) return "E-mail ou senha incorretos.";
+  if (/password/i.test(msg) && /(6|8|characters|weak)/i.test(msg))
+    return "Senha fraca: use pelo menos 8 caracteres, com letras e números.";
+  if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail antes de entrar.";
+  if (/rate|too many/i.test(msg)) return "Muitas tentativas. Espere um pouco.";
+  return "Não deu pra entrar agora. Tente de novo.";
+};
+
+export async function signUpWithPassword(email: string, password: string) {
+  const { data, error } = await supabase().auth.signUp({ email: email.trim(), password });
+  if (error) throw new Error(authError(error.message));
+  // with "Confirm email" on, there is no session yet: the user must confirm by e-mail first
+  return { needsConfirmation: !data.session };
+}
+
+export async function signInWithPassword(email: string, password: string) {
+  const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new Error(authError(error.message));
+}
 
 // Current session (null = anonymous). `ready` is false until the stored session has been read.
 export function useSession() {

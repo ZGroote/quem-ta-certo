@@ -3,6 +3,7 @@ import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import CaseListItem from "@/components/CaseListItem";
+import { Pill } from "@/components/motion";
 import { Body, Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import { deleteMe, fetchMe, siteUrl, updateMe } from "@/lib/api";
 import { signOut, useSession } from "@/lib/auth";
@@ -293,6 +294,10 @@ export default function Perfil() {
           )}
 
           {email ? <Muted>{email}</Muted> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Muted>{profile?.credits ?? 0} créditos</Muted>
+            {profile?.plus ? <Pill label="Plus" tone="success" /> : null}
+          </View>
           {since ? <Muted>{`No tribunal desde ${since}`}</Muted> : null}
 
           {profile?.isAdmin ? (
@@ -371,6 +376,8 @@ export default function Perfil() {
 
       <Heading>Configurações</Heading>
       <Card>
+        <SettingRow icon="💎" label="Loja e créditos" onPress={() => router.push("/loja" as Href)} />
+        <View style={s.divider} />
         <SettingRow
           icon="📨"
           label={inviteCopied ? "Link copiado!" : "Convidar amigos"}

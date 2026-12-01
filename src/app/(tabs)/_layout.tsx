@@ -2,7 +2,8 @@
 import { Platform, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { colors } from "@/lib/theme";
+import { useNotifications } from "@/lib/notifications";
+import { colors, fonts } from "@/lib/theme";
 
 const icon = (emoji: string) => ({ focused }: { focused: boolean }) => (
   // decorative: the tab label is what screen readers announce
@@ -12,6 +13,8 @@ const icon = (emoji: string) => ({ focused }: { focused: boolean }) => (
 );
 
 export default function TabsLayout() {
+  const { unread } = useNotifications();
+
   return (
     <Tabs
       screenOptions={{
@@ -24,7 +27,7 @@ export default function TabsLayout() {
           borderTopColor: colors.border,
           ...(Platform.OS === "web" && { height: 68, paddingTop: 6, paddingBottom: 10 }),
         },
-        tabBarLabelStyle: { fontWeight: "600" },
+        tabBarLabelStyle: { fontFamily: fonts.semibold },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
@@ -48,7 +51,7 @@ export default function TabsLayout() {
                 boxShadow: `0 4px 16px ${colors.accentStrong}`,
               }}
             >
-              <Text style={{ color: colors.text, fontSize: 26, lineHeight: 28, fontWeight: "700" }}>+</Text>
+              <Text style={{ color: colors.text, fontSize: 26, lineHeight: 28, fontFamily: fonts.bold }}>+</Text>
             </View>
           ),
         }}
@@ -59,7 +62,15 @@ export default function TabsLayout() {
           },
         }}
       />
-      <Tabs.Screen name="historico" options={{ title: "Meus casos", tabBarIcon: icon("📜") }} />
+      <Tabs.Screen
+        name="historico"
+        options={{
+          title: "Meus casos",
+          tabBarIcon: icon("📜"),
+          tabBarBadge: unread > 0 ? unread : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.sideB, color: colors.text, fontFamily: fonts.bold },
+        }}
+      />
       <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("👤") }} />
     </Tabs>
   );

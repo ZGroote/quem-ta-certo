@@ -2,17 +2,39 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { colors, fonts, radius } from "@/lib/theme";
+import AdSlot from "./AdSlot";
 
 const native = Platform.OS !== "web"; // native driver isn't available on web
 
 // Fades + slides children in. Use `delay` to stagger lists (e.g. i * 120).
-export function FadeIn({ children, delay = 0, from = 12, style }: { children: React.ReactNode; delay?: number; from?: number; style?: ViewStyle }) {
+export function FadeIn({
+  children,
+  delay = 0,
+  from = 12,
+  style,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  from?: number;
+  style?: ViewStyle;
+}) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+    Animated.timing(v, {
+      toValue: 1,
+      duration: 420,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: native,
+    }).start();
   }, []);
   return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>
+    <Animated.View
+      style={[
+        style,
+        { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] },
+      ]}
+    >
       {children}
     </Animated.View>
   );
@@ -32,24 +54,50 @@ function useCountUp(value: number, duration: number, enabled: boolean) {
 }
 
 // Two-sided score bar: names + % on top, green/red bar below. `animate` fills it from 50/50 and counts the %.
-export function SplitBar({ nameA, nameB, pctA, animate = false, height = 12, labels = true }: {
-  nameA: string; nameB: string; pctA: number; animate?: boolean; height?: number; labels?: boolean;
+export function SplitBar({
+  nameA,
+  nameB,
+  pctA,
+  animate = false,
+  height = 12,
+  labels = true,
+}: {
+  nameA: string;
+  nameB: string;
+  pctA: number;
+  animate?: boolean;
+  height?: number;
+  labels?: boolean;
 }) {
   const shown = useCountUp(pctA, 1100, animate);
   const w = useRef(new Animated.Value(animate ? 50 : pctA)).current;
   useEffect(() => {
-    Animated.timing(w, { toValue: pctA, duration: animate ? 1100 : 0, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    Animated.timing(w, {
+      toValue: pctA,
+      duration: animate ? 1100 : 0,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
   }, [pctA]);
   return (
     <View style={{ gap: 8 }} accessible accessibilityLabel={`${nameA} ${pctA}%, ${nameB} ${100 - pctA}%`}>
       {labels ? (
         <View style={s.row}>
-          <Text style={[s.name, { color: colors.sideA }]} numberOfLines={1}>{nameA} {shown}%</Text>
-          <Text style={[s.name, { color: colors.sideB, textAlign: "right" }]} numberOfLines={1}>{100 - shown}% {nameB}</Text>
+          <Text style={[s.name, { color: colors.sideA }]} numberOfLines={1}>
+            {nameA} {shown}%
+          </Text>
+          <Text style={[s.name, { color: colors.sideB, textAlign: "right" }]} numberOfLines={1}>
+            {100 - shown}% {nameB}
+          </Text>
         </View>
       ) : null}
       <View style={[s.track, { height, borderRadius: height }]}>
-        <Animated.View style={{ width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }), backgroundColor: colors.sideA }} />
+        <Animated.View
+          style={{
+            width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }),
+            backgroundColor: colors.sideA,
+          }}
+        />
         <View style={{ flex: 1, backgroundColor: colors.sideB }} />
       </View>
     </View>
@@ -75,11 +123,19 @@ export function Pill({ label, tone = "accent" }: { label: string; tone?: keyof t
 
 // Left-aligned section title (uppercase, small), for grouping content inside screens.
 export const SectionLabel = ({ children }: { children: string }) => (
-  <Text style={s.section} accessibilityRole="header">{children.toUpperCase()}</Text>
+  <Text style={s.section} accessibilityRole="header">
+    {children.toUpperCase()}
+  </Text>
 );
 
 // Full-screen suspense while the AI judges: the gavel strikes and the phrases rotate (from the demo video).
-const PHRASES = ["Analisando os autos...", "Ouvindo as testemunhas...", "Consultando a jurisprudência da sogra...", "Pesando os dois lados...", "Preparando o veredito..."];
+const PHRASES = [
+  "Analisando os autos...",
+  "Ouvindo as testemunhas...",
+  "Consultando a jurisprudência da sogra...",
+  "Pesando os dois lados...",
+  "Preparando o veredito...",
+];
 export function JudgingOverlay({ visible }: { visible: boolean }) {
   const swing = useRef(new Animated.Value(0)).current;
   const [i, setI] = useState(0);
@@ -88,7 +144,12 @@ export function JudgingOverlay({ visible }: { visible: boolean }) {
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(swing, { toValue: 1, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: native }),
-        Animated.timing(swing, { toValue: 0, duration: 420, easing: Easing.out(Easing.back(2)), useNativeDriver: native }),
+        Animated.timing(swing, {
+          toValue: 0,
+          duration: 420,
+          easing: Easing.out(Easing.back(2)),
+          useNativeDriver: native,
+        }),
         Animated.delay(380),
       ]),
     );
@@ -106,6 +167,9 @@ export function JudgingOverlay({ visible }: { visible: boolean }) {
       <Animated.Text style={[s.gavel, { transform: [{ rotate }] }]}>🔨</Animated.Text>
       <Text style={s.phrase}>{PHRASES[i]}</Text>
       <Text style={s.hint}>O juiz leva uns segundinhos.</Text>
+      <View style={{ width: "100%", maxWidth: 360, marginTop: 12 }}>
+        <AdSlot placement="julgando" />
+      </View>
     </View>
   );
 }

@@ -2,15 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Share, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Clipboard from "expo-clipboard";
+import AdSlot from "@/components/AdSlot";
 import { FadeIn, JudgingOverlay, Pill, SplitBar } from "@/components/motion";
 import { Body, Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import VerdictCard from "@/components/VerdictCard";
-import { answerCase, fetchCase, reportCase, setPublic, siteUrl, vote } from "@/lib/api";
+import {
+  answerCase,
+  fetchCase,
+  juryVote,
+  markNotificationsRead,
+  reportCase,
+  setPublic,
+  siteUrl,
+  vote,
+} from "@/lib/api";
 import { useSession } from "@/lib/auth";
-import { addToHistory } from "@/lib/history";
+import { addToHistory, deviceKey } from "@/lib/history";
 import { shareVerdict } from "@/lib/share";
 import { colors, fonts, radius } from "@/lib/theme";
-import { REPORT_REASONS, type CaseView, type PublicCase, type Role } from "@/lib/types";
+import { JUDGES, REPORT_REASONS, type CaseView, type PublicCase, type Role } from "@/lib/types";
 
 const native = Platform.OS !== "web";
 
@@ -38,14 +48,17 @@ function PulsingHourglass() {
   }, [pulse]);
 
   return (
-    <Animated.Text style={[s.hourglass, { transform: [{ scale: pulse }] }]} accessibilityLabel="Aguardando resposta">
+    <Animated.Text
+      style={[s.hourglass, { transform: [{ scale: pulse }] }]}
+      accessibilityLabel="Aguardando resposta"
+    >
       ⏳
     </Animated.Text>
   );
 }
 
 export default function Caso() {
-  const { id, t, dono } = useLocalSearchParams<{ id: string; t?: string; dono?: string }>();
+  const { id, t, dono, juri } = useLocalSearchParams<{ id: string; t?: string; dono?: string; juri?: string }>();
   const { session } = useSession();
 
   const [view, setView] = useState<CaseView | null>(null);
@@ -55,9 +68,12 @@ export default function Caso() {
   const [story, setStory] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [juryCopied, setJuryCopied] = useState(false);
 
   const [pubLoading, setPubLoading] = useState(false);
   const [voteLoading, setVoteLoading] = useState(false);
+  const [juryLoading, setJuryLoading] = useState(false);
+  const [myJurySide, setMyJurySide] = useState<Role | null>(null);
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0]);
@@ -67,7 +83,7 @@ export default function Caso() {
   const cardRef = useRef<View>(null);
 
   const qs = new URLSearchParams(
-    Object.entries({ t, dono }).filter(([, v]) => Boolean(v)) as [string, string][],
+    Object.entries({ t, dono, juri }).filter(([, v]) => Boolean(v)) as [string, string][],
   ).toString();
   const currentPath = `/caso/${id}${qs ? `?${qs}` : ""}`;
   const goLogin = () => router.push(`/entrar?volta=${encodeURIComponent(currentPath)}` as Href);
@@ -77,7 +93,7 @@ export default function Caso() {
     setError("");
     setNotFound(false);
     try {
-      const result = await fetchCase(id, { t, dono });
+      const result = await fetchCase(id, { t, dono, juri });
       setView(result);
     } catch (e) {
       if ((e as { status?: number })?.status === 404) {
@@ -88,7 +104,7 @@ export default function Caso() {
     } finally {
       setLoading(false);
     }
-  }, [id, t, dono]);
+  }, [id, t, dono, juri]);
 
   useEffect(() => {
     void refresh();
@@ -97,19 +113,27 @@ export default function Caso() {
   const c = view?.case ?? null;
   const role = view?.role ?? null;
   const canAnswer = view?.canAnswer ?? false;
+  const canJury = view?.canJury ?? false;
+
+  // Mark notifications read when a logged-in user opens a judged case.
+  useEffect(() => {
+    if (session && c?.status === "julgado") {
+      markNotificationsRead({ caseId: id }).catch(() => {});
+    }
+  }, [session, c?.status, id]);
 
   // Whoever is waiting for the other side sees the verdict arrive without tapping "Atualizar".
   const waiting = c?.status === "aguardando" && !canAnswer;
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
-      fetchCase(id, { t, dono }).then(
+      fetchCase(id, { t, dono, juri }).then(
         (r) => setView(r),
         () => {},
       );
     }, 5000);
     return () => clearInterval(timer);
-  }, [waiting, id, t, dono]);
+  }, [waiting, id, t, dono, juri]);
 
   async function copy(link: string) {
     await Clipboard.setStringAsync(link);
@@ -122,6 +146,19 @@ export default function Caso() {
       await Share.share({ message: `Me ajuda nesse julgamento: ${link}` });
     } catch {
       await copy(link);
+    }
+  }
+
+  async function copyJuryLink(link: string) {
+    await Clipboard.setStringAsync(link);
+    setJuryCopied(true);
+  }
+
+  async function shareJuryLink(link: string) {
+    try {
+      await Share.share({ message: `Você foi convocado pro júri popular! Vota quem tá certo: ${link}` });
+    } catch {
+      await copyJuryLink(link);
     }
   }
 
@@ -153,6 +190,24 @@ export default function Caso() {
       setError(e instanceof Error ? e.message : "Não deu pra enviar sua versão.");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function castJuryVote(side: Role) {
+    if (!juri) return;
+    setJuryLoading(true);
+    setError("");
+    try {
+      const key = await deviceKey();
+      const res = await juryVote(id, juri, side, key);
+      setMyJurySide(res.mySide);
+      setView((prev) =>
+        prev ? { ...prev, case: { ...prev.case, juryA: res.juryA, juryB: res.juryB } } : prev,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não deu pra registrar seu voto no júri.");
+    } finally {
+      setJuryLoading(false);
     }
   }
 
@@ -223,10 +278,16 @@ export default function Caso() {
   }
 
   const inviteLink = view?.inviteToken ? `${siteUrl()}/caso/${id}?t=${view.inviteToken}` : "";
+  const juryLink = view?.juryToken ? `${siteUrl()}/caso/${id}?juri=${view.juryToken}` : "";
   const myPublic = role === "a" ? c.publicA : role === "b" ? c.publicB : false;
   const totalVotes = c.votesA + c.votesB;
   const votePctA = totalVotes > 0 ? Math.round((c.votesA / totalVotes) * 100) : 50;
+  const totalJury = c.juryA + c.juryB;
+  const juryPctA = totalJury > 0 ? Math.round((c.juryA / totalJury) * 100) : 50;
   const myVote = view?.myVote;
+
+  const juryTechA = c.juryTech ? c.juryTech.filter((v) => v.voto === "a").length : 0;
+  const juryTechB = c.juryTech ? c.juryTech.filter((v) => v.voto === "b").length : 0;
 
   const verdictSections: { key: string; heading: string; body: string; cardStyle?: ViewStyle }[] =
     c.status === "julgado" && c.verdict
@@ -269,14 +330,16 @@ export default function Caso() {
         ].filter((item) => Boolean(item.body))
       : [];
 
+  const showVerdict = c.status === "julgado" && Boolean(c.verdict) && (!canJury || Boolean(myJurySide));
+
   return (
     <View style={s.root}>
       <Screen center={c.status === "aguardando"}>
         {c.status === "aguardando" && canAnswer ? (
           <FadeIn>
             <View style={s.waitBlock}>
+              {c.juryTechRequested ? <Pill label="Júri técnico convocado" tone="accent" /> : null}
               <Title>{`${c.nameA} te chamou pro julgamento`}</Title>
-              <Muted>Não precisa de cadastro: conte sua versão e veja o veredito na hora.</Muted>
               <Card>
                 <Muted>{c.title}</Muted>
                 <Field label="Sua versão" multiline value={story} onChangeText={setStory} />
@@ -295,7 +358,10 @@ export default function Caso() {
           <FadeIn>
             <View style={s.waitBlock}>
               <PulsingHourglass />
-              <Pill label="AGUARDANDO O OUTRO LADO" tone="warning" />
+              <View style={s.pillsRow}>
+                <Pill label="AGUARDANDO O OUTRO LADO" tone="warning" />
+                {c.juryTechRequested ? <Pill label="Júri técnico convocado" tone="accent" /> : null}
+              </View>
               <Title>{`Envie o link para ${c.nameB}`}</Title>
               <Card>
                 <View style={s.linkBox}>
@@ -319,7 +385,10 @@ export default function Caso() {
           <FadeIn>
             <View style={s.waitBlock}>
               <PulsingHourglass />
-              <Pill label="EM ANDAMENTO" tone="accent" />
+              <View style={s.pillsRow}>
+                <Pill label="EM ANDAMENTO" tone="accent" />
+                {c.juryTechRequested ? <Pill label="Júri técnico convocado" tone="accent" /> : null}
+              </View>
               <Title>{`Aguardando ${c.nameB}`}</Title>
               <Muted>Assim que {c.nameB} contar a versão, o veredito aparece aqui.</Muted>
               <Button label="Atualizar" onPress={() => void refresh()} />
@@ -327,17 +396,119 @@ export default function Caso() {
           </FadeIn>
         ) : null}
 
-        {c.status === "julgado" && c.verdict ? (
+        {c.status === "julgado" && canJury ? (
+          <FadeIn>
+            <View style={s.juryBlock}>
+              <Title>Você foi convocado pro júri!</Title>
+              <Muted>Leia as duas versões e vote. Depois você vê o que a IA decidiu.</Muted>
+
+              <Card>
+                <Heading>{c.title}</Heading>
+              </Card>
+
+              {c.storyA ? (
+                <View style={[s.verdictCard, s.cardSideA]}>
+                  <Heading>{`Versão de ${c.nameA}`}</Heading>
+                  <Body>{c.storyA}</Body>
+                </View>
+              ) : null}
+
+              {c.storyB ? (
+                <View style={[s.verdictCard, s.cardSideB]}>
+                  <Heading>{`Versão de ${c.nameB}`}</Heading>
+                  <Body>{c.storyB}</Body>
+                </View>
+              ) : null}
+
+              <Card>
+                <Heading>Qual lado tem razão?</Heading>
+                <View style={s.voteActions}>
+                  <Button
+                    label={`Fico com ${c.nameA}`}
+                    variant={myJurySide === "a" ? "primary" : "ghost"}
+                    loading={juryLoading && myJurySide !== "b"}
+                    disabled={juryLoading}
+                    onPress={() => void castJuryVote("a")}
+                  />
+                  <Button
+                    label={`Fico com ${c.nameB}`}
+                    variant={myJurySide === "b" ? "primary" : "ghost"}
+                    loading={juryLoading && myJurySide !== "a"}
+                    disabled={juryLoading}
+                    onPress={() => void castJuryVote("b")}
+                  />
+                </View>
+
+                {myJurySide ? (
+                  <View style={s.voteStats}>
+                    <Text style={s.myJuryVote}>
+                      {`Seu voto: ${myJurySide === "a" ? c.nameA : c.nameB}`}
+                    </Text>
+                    {totalJury > 0 ? (
+                      <SplitBar nameA={c.nameA} nameB={c.nameB} pctA={juryPctA} labels height={12} />
+                    ) : null}
+                  </View>
+                ) : null}
+              </Card>
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {showVerdict && c.verdict ? (
           <>
             <FadeIn delay={0}>
               <View style={s.cardWrap}>
-                <VerdictCard ref={cardRef} c={c} animate />
+                <VerdictCard ref={cardRef} c={c} />
               </View>
+            </FadeIn>
+
+            <FadeIn delay={80}>
+              <Card>
+                <SplitBar
+                  nameA={c.nameA}
+                  nameB={c.nameB}
+                  pctA={Math.max(0, Math.min(100, Math.round(c.verdict.pctA)))}
+                  animate
+                  height={14}
+                />
+              </Card>
             </FadeIn>
 
             <FadeIn delay={160}>
               <Button label="📲 Compartilhar resultado" onPress={() => void shareResult(c)} />
             </FadeIn>
+
+            <AdSlot placement="veredito" />
+
+            {c.juryTech && c.juryTech.length > 0 ? (
+              <FadeIn delay={200}>
+                <Card>
+                  <View style={s.juryTechHead}>
+                    <Heading>🧑‍⚖️ Júri técnico</Heading>
+                    <Pill label={`${juryTechA} x ${juryTechB}`} tone="accent" />
+                  </View>
+                  <View style={s.juryTechList}>
+                    {c.juryTech.map((jv, idx) => {
+                      const judgeInfo = JUDGES.find((j) => j.id === jv.judge);
+                      const votedName = jv.voto === "a" ? c.nameA : c.nameB;
+                      return (
+                        <View key={`${jv.judge}-${idx}`} style={s.juryTechItem}>
+                          <View style={s.juryTechRow}>
+                            <Text style={s.juryTechJudge}>
+                              {judgeInfo ? `${judgeInfo.emoji} ${judgeInfo.label}` : jv.judge}
+                            </Text>
+                            <Text style={[s.juryTechVote, jv.voto === "a" ? s.sideA : s.sideB]}>
+                              {`vota em ${votedName}`}
+                            </Text>
+                          </View>
+                          <Body>{jv.comentario}</Body>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </Card>
+              </FadeIn>
+            ) : null}
 
             {verdictSections.map((sec, i) => (
               <FadeIn key={sec.key} delay={(i + 3) * 80}>
@@ -348,8 +519,29 @@ export default function Caso() {
               </FadeIn>
             ))}
 
-            {role && c.mode === "duelo" ? (
+            {juryLink ? (
               <FadeIn delay={(verdictSections.length + 3) * 80}>
+                <Card>
+                  <Heading>👥 Júri popular</Heading>
+                  <Body>Chame os amigos pra votar quem tá certo</Body>
+                  {totalJury > 0 ? (
+                    <View style={s.voteStats}>
+                      <SplitBar nameA={c.nameA} nameB={c.nameB} pctA={juryPctA} labels height={12} />
+                      <Muted>{`${c.juryA} x ${c.juryB} (${totalJury} ${totalJury === 1 ? "voto" : "votos"})`}</Muted>
+                    </View>
+                  ) : null}
+                  <Button label="📨 Compartilhar" onPress={() => void shareJuryLink(juryLink)} />
+                  <Button
+                    label={juryCopied ? "✅ Link copiado!" : "Copiar link"}
+                    variant="ghost"
+                    onPress={() => void copyJuryLink(juryLink)}
+                  />
+                </Card>
+              </FadeIn>
+            ) : null}
+
+            {role && c.mode === "duelo" ? (
+              <FadeIn delay={(verdictSections.length + 4) * 80}>
                 <Card>
                   <Heading>🏛️ Tribunal do Povo</Heading>
                   <Body>
@@ -375,7 +567,7 @@ export default function Caso() {
             ) : null}
 
             {c.isPublic ? (
-              <FadeIn delay={(verdictSections.length + 4) * 80}>
+              <FadeIn delay={(verdictSections.length + 5) * 80}>
                 <Card>
                   <Heading>O que o povo acha?</Heading>
                   {totalVotes === 0 ? (
@@ -420,7 +612,11 @@ export default function Caso() {
 
             {c.isPublic ? (
               <View style={s.reportBox}>
-                <Pressable onPress={() => setReportOpen((v) => !v)} accessibilityRole="button" style={s.reportTrigger}>
+                <Pressable
+                  onPress={() => setReportOpen((v) => !v)}
+                  accessibilityRole="button"
+                  style={s.reportTrigger}
+                >
                   <Text style={s.reportLink}>Denunciar caso</Text>
                 </Pressable>
 
@@ -441,7 +637,11 @@ export default function Caso() {
                             />
                           ))}
                         </View>
-                        <Button label="Enviar denúncia" loading={reportSending} onPress={() => void submitReport()} />
+                        <Button
+                          label="Enviar denúncia"
+                          loading={reportSending}
+                          onPress={() => void submitReport()}
+                        />
                       </>
                     ) : (
                       <>
@@ -476,6 +676,12 @@ const s = StyleSheet.create({
     gap: 16,
     width: "100%",
   },
+  pillsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+  },
   hourglass: {
     fontSize: 56,
     lineHeight: 64,
@@ -492,6 +698,55 @@ const s = StyleSheet.create({
     fontSize: 14,
     fontFamily: fonts.bold,
     textAlign: "center",
+  },
+  juryBlock: {
+    gap: 14,
+    width: "100%",
+  },
+  myJuryVote: {
+    color: colors.accent,
+    fontSize: 15,
+    fontFamily: fonts.extrabold,
+    textAlign: "center",
+  },
+  juryTechHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  juryTechList: {
+    gap: 12,
+  },
+  juryTechItem: {
+    backgroundColor: colors.bg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
+    gap: 6,
+  },
+  juryTechRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  juryTechJudge: {
+    color: colors.text,
+    fontSize: 14,
+    fontFamily: fonts.extrabold,
+  },
+  juryTechVote: {
+    fontSize: 13,
+    fontFamily: fonts.extrabold,
+  },
+  sideA: {
+    color: colors.sideA,
+  },
+  sideB: {
+    color: colors.sideB,
   },
   cardWrap: {
     alignItems: "center",

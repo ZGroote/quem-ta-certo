@@ -3,9 +3,19 @@ import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Button, Chip, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import * as Linking from "expo-linking";
-import { codeLoginEnabled, sendCode, sendLink, sessionFromUrl, verifyCode, verifyLink } from "@/lib/auth";
+import {
+  codeLoginEnabled,
+  sendCode,
+  sendLink,
+  sessionFromUrl,
+  signInWithPassword,
+  signUpWithPassword,
+  verifyCode,
+  verifyLink,
+} from "@/lib/auth";
 
 type Metodo = "codigo" | "link";
+type Modo = "criar" | "entrar" | "email";
 
 export default function Entrar() {
   const { volta, token_hash } = useLocalSearchParams<{ volta?: string; token_hash?: string }>();
@@ -15,6 +25,10 @@ export default function Entrar() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // default: e-mail + password (works for anyone); passwordless e-mail is the secondary option
+  const [modo, setModo] = useState<Modo>("criar");
+  const [password, setPassword] = useState("");
+  const [info, setInfo] = useState("");
 
   // only internal paths: an external URL in ?volta= would be an open redirect
   const goBack = () =>
@@ -68,6 +82,31 @@ export default function Entrar() {
     }
   }
 
+  async function withPassword() {
+    setError("");
+    setInfo("");
+    if (!email.trim() || !password) return setError("Preencha e-mail e senha.");
+    if (modo === "criar" && password.length < 8) return setError("A senha precisa ter pelo menos 8 caracteres.");
+    setLoading(true);
+    try {
+      if (modo === "criar") {
+        const { needsConfirmation } = await signUpWithPassword(email, password);
+        if (needsConfirmation) {
+          setInfo("Conta criada! Confirme pelo link que enviamos pro seu e-mail e depois entre.");
+          setModo("entrar");
+          setLoading(false);
+          return;
+        }
+      } else {
+        await signInWithPassword(email, password);
+      }
+      goBack();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não deu pra entrar agora.");
+      setLoading(false);
+    }
+  }
+
   if (fromLink) {
     return (
       <Screen center>
@@ -101,7 +140,34 @@ export default function Entrar() {
         convite responde sem conta.
       </Muted>
 
-      {!sent ? (
+      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+        <Chip
+          label="✨ Criar conta"
+          selected={modo === "criar"}
+          onPress={() => {
+            setModo("criar");
+            setError("");
+          }}
+        />
+        <Chip
+          label="🔑 Já tenho conta"
+          selected={modo === "entrar"}
+          onPress={() => {
+            setModo("entrar");
+            setError("");
+          }}
+        />
+        <Chip
+          label="📩 Sem senha"
+          selected={modo === "email"}
+          onPress={() => {
+            setModo("email");
+            setError("");
+          }}
+        />
+      </View>
+
+      {modo !== "email" ? (
         <>
           <Field
             label="E-mail"
@@ -111,50 +177,84 @@ export default function Entrar() {
             autoCapitalize="none"
             autoComplete="email"
           />
-          {codeLoginEnabled ? (
-            <>
-              <Muted>Como você quer entrar?</Muted>
-              <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
-                <Chip label="🔢 Código no e-mail" selected={metodo === "codigo"} onPress={() => setMetodo("codigo")} />
-                <Chip label="🔗 Link no e-mail" selected={metodo === "link"} onPress={() => setMetodo("link")} />
-              </View>
-            </>
-          ) : null}
-          <Muted>
-            {metodo === "codigo"
-              ? "Você recebe 6 números e digita aqui. Funciona mesmo abrindo o e-mail em outro aparelho."
-              : codeLoginEnabled
-                ? "Você recebe um botão. Abra o e-mail neste aparelho e toque nele pra entrar."
-                : 'Você recebe um e-mail (em inglês, "Your sign-in link"). Abra neste aparelho e toque em "Sign in".'}
-          </Muted>
-          <Button
-            label={metodo === "codigo" ? "Enviar código" : "Enviar link"}
-            loading={loading}
-            onPress={() => void send()}
-          />
-        </>
-      ) : metodo === "codigo" ? (
-        <>
-          <Muted>Enviamos um código para {email}. Confira também o spam.</Muted>
           <Field
-            label="Código de 6 dígitos"
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            maxLength={6}
+            label={modo === "criar" ? "Crie uma senha (mín. 8 caracteres)" : "Senha"}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete={modo === "criar" ? "new-password" : "current-password"}
+            onSubmitEditing={() => void withPassword()}
           />
-          <Button label="Entrar" loading={loading} onPress={() => void enter()} />
-          <Button label="Reenviar código" variant="ghost" onPress={() => void send()} />
-          <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
+          <Button
+            label={modo === "criar" ? "Criar conta e entrar" : "Entrar"}
+            loading={loading}
+            onPress={() => void withPassword()}
+          />
+          {info ? <Muted>{info}</Muted> : null}
         </>
       ) : (
         <>
-          <Title>📩 Confira seu e-mail</Title>
-          <Muted>
-            Enviamos um link para {email}. Abra neste aparelho e toque no link do e-mail. Confira também o spam.
-          </Muted>
-          <Button label="Reenviar link" variant="ghost" loading={loading} onPress={() => void send()} />
-          <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
+          {!sent ? (
+            <>
+              <Field
+                label="E-mail"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+              />
+              {codeLoginEnabled ? (
+                <>
+                  <Muted>Como você quer entrar?</Muted>
+                  <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
+                    <Chip
+                      label="🔢 Código no e-mail"
+                      selected={metodo === "codigo"}
+                      onPress={() => setMetodo("codigo")}
+                    />
+                    <Chip label="🔗 Link no e-mail" selected={metodo === "link"} onPress={() => setMetodo("link")} />
+                  </View>
+                </>
+              ) : null}
+              <Muted>
+                {metodo === "codigo"
+                  ? "Você recebe 6 números e digita aqui. Funciona mesmo abrindo o e-mail em outro aparelho."
+                  : codeLoginEnabled
+                    ? "Você recebe um botão. Abra o e-mail neste aparelho e toque nele pra entrar."
+                    : 'Você recebe um e-mail (em inglês, "Your sign-in link"). Abra neste aparelho e toque em "Sign in".'}
+              </Muted>
+              <Button
+                label={metodo === "codigo" ? "Enviar código" : "Enviar link"}
+                loading={loading}
+                onPress={() => void send()}
+              />
+            </>
+          ) : metodo === "codigo" ? (
+            <>
+              <Muted>Enviamos um código para {email}. Confira também o spam.</Muted>
+              <Field
+                label="Código de 6 dígitos"
+                value={code}
+                onChangeText={setCode}
+                keyboardType="number-pad"
+                maxLength={6}
+              />
+              <Button label="Entrar" loading={loading} onPress={() => void enter()} />
+              <Button label="Reenviar código" variant="ghost" onPress={() => void send()} />
+              <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
+            </>
+          ) : (
+            <>
+              <Title>📩 Confira seu e-mail</Title>
+              <Muted>
+                Enviamos um link para {email}. Abra neste aparelho e toque no link do e-mail. Confira também o spam.
+              </Muted>
+              <Button label="Reenviar link" variant="ghost" loading={loading} onPress={() => void send()} />
+              <Button label="Trocar e-mail ou jeito de entrar" variant="ghost" onPress={reset} />
+            </>
+          )}
         </>
       )}
       <ErrorText>{error}</ErrorText>

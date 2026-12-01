@@ -3,7 +3,9 @@ import { Pressable, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import { JudgingOverlay } from "@/components/motion";
-import { createCase } from "@/lib/api";
+import { Pill } from "@/components/motion";
+import { createCase, unlockJudge } from "@/lib/api";
+import { useBilling } from "@/lib/billing";
 import { useSession } from "@/lib/auth";
 import { addToHistory, caseHref } from "@/lib/history";
 import {
@@ -15,6 +17,9 @@ import {
   type Category,
   type JudgeId,
   type ModeId,
+  COSTS,
+  isPremiumJudge,
+  type Tier,
 } from "@/lib/types";
 import { colors, fonts, radius } from "@/lib/theme";
 
@@ -30,6 +35,10 @@ export default function Novo() {
   const [storyB, setStoryB] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { info, setInfo } = useBilling();
+  const [lockedJudge, setLockedJudge] = useState<JudgeId | null>(null);
+  const [tier, setTier] = useState<Tier>("padrao");
+  const [juryTech, setJuryTech] = useState(false);
   const { session, ready } = useSession();
   function next() {
     setError("");
@@ -52,6 +61,8 @@ export default function Novo() {
         mode,
         storyA,
         ...(mode === "rapido" ? { storyB } : {}),
+        tier,
+        juryTech,
       });
       const c = result.case;
       const entry = {
@@ -137,13 +148,15 @@ export default function Novo() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {JUDGES.map((x) => {
                 const on = judge === x.id;
+                const premium = isPremiumJudge(x.id);
+                const unlocked = !premium || info?.plus || info?.unlockedJudges.includes(x.id);
                 return (
                   <Pressable
                     key={x.id}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     accessibilityLabel={`${x.label}: ${x.desc}`}
-                    onPress={() => setJudge(x.id)}
+                    onPress={() => (unlocked ? (setJudge(x.id), setLockedJudge(null)) : setLockedJudge(x.id))}
                     style={{
                       width: "48.5%",
                       flexGrow: 1,
@@ -159,6 +172,8 @@ export default function Novo() {
                     <Text style={{ fontFamily: fonts.extrabold, fontSize: 15, color: colors.text }}>
                       {x.emoji} {x.label}
                     </Text>
+                    {premium && !unlocked && <Pill label={`${COSTS.unlockJudge} créditos`} tone="warning" />}
+                    {premium && info?.plus && <Pill label="Plus" tone="success" />}
                     <Text
                       numberOfLines={2}
                       style={{ fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.muted }}
@@ -169,6 +184,27 @@ export default function Novo() {
                 );
               })}
             </View>
+            {lockedJudge && (
+              <Card>
+                <Heading>
+                  Desbloquear {JUDGES.find((j) => j.id === lockedJudge)?.label} por {COSTS.unlockJudge} créditos?
+                </Heading>
+                <Button
+                  label="Desbloquear"
+                  onPress={() =>
+                    void unlockJudge(lockedJudge)
+                      .then((b) => {
+                        setInfo(b);
+                        setJudge(lockedJudge);
+                        setLockedJudge(null);
+                        setError("");
+                      })
+                      .catch((e) => setError(e instanceof Error ? e.message : "Não deu pra desbloquear."))
+                  }
+                />
+                <Button label="Ver loja" variant="ghost" onPress={() => router.push("/loja" as Href)} />
+              </Card>
+            )}
             <Heading>Como vai rolar?</Heading>
             <View style={{ flexDirection: "row", gap: 8 }}>
               {MODES.map((x) => {
@@ -225,9 +261,43 @@ export default function Novo() {
                 </Muted>
               </>
             )}
+            <Card>
+              <Heading>Turbinar o julgamento</Heading>
+              <Muted>
+                Saldo: {info?.credits ?? 0} créditos · Total:{" "}
+                {(tier === "premium" ? COSTS.premium : 0) + (juryTech && !info?.plus ? COSTS.juryTech : 0)} créditos
+              </Muted>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: tier === "premium" }}
+                onPress={() => setTier(tier === "premium" ? "padrao" : "premium")}
+                style={{ minHeight: 48, justifyContent: "center" }}
+              >
+                <Text style={{ fontFamily: fonts.semibold, color: colors.text }}>
+                  ✨ Julgamento premium · análise mais caprichada · {COSTS.premium} créditos
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: juryTech }}
+                onPress={() => setJuryTech(!juryTech)}
+                style={{ minHeight: 48, justifyContent: "center" }}
+              >
+                <Text style={{ fontFamily: fonts.semibold, color: colors.text }}>
+                  ⚖️ Júri técnico · 3 juízes votam · {info?.plus ? "grátis no Plus" : `${COSTS.juryTech} créditos`}
+                </Text>
+              </Pressable>
+              {(tier === "premium" ? COSTS.premium : 0) + (juryTech && !info?.plus ? COSTS.juryTech : 0) >
+                (info?.credits ?? 0) && (
+                <Button label="Recarregar na loja" variant="ghost" onPress={() => router.push("/loja" as Href)} />
+              )}
+            </Card>
           </>
         )}
         <ErrorText>{error}</ErrorText>
+        {error.toLowerCase().includes("crédito") && (
+          <Button label="Ir pra loja" variant="ghost" onPress={() => router.push("/loja" as Href)} />
+        )}
         <View style={{ flexDirection: "row", gap: 12 }}>
           {step > 1 && (
             <View style={{ flex: 1 }}>
