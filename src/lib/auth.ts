@@ -63,7 +63,8 @@ export async function verifyCode(email: string, code: string) {
 
 // Supabase's default e-mail (no custom SMTP) links to its own /verify, which then redirects back to
 // emailRedirectTo with the session in the URL fragment: #access_token=...&refresh_token=...
-export async function sessionFromUrl(url: string | null): Promise<"ok" | "none"> {
+// "recovery" = came from the "Esqueci minha senha" e-mail: logged in, now must pick a new password.
+export async function sessionFromUrl(url: string | null): Promise<"ok" | "recovery" | "none"> {
   const hash = url?.split("#")[1];
   if (!hash) return "none";
   const p = new URLSearchParams(hash);
@@ -73,7 +74,7 @@ export async function sessionFromUrl(url: string | null): Promise<"ok" | "none">
   if (!access_token || !refresh_token) return "none";
   const { error } = await supabase().auth.setSession({ access_token, refresh_token });
   if (error) throw new Error("Esse link expirou ou já foi usado. Peça outro.");
-  return "ok";
+  return p.get("type") === "recovery" ? "recovery" : "ok";
 }
 
 // The 6-digit code needs our own e-mail template, which Supabase only allows with custom SMTP.
@@ -94,6 +95,7 @@ const authError = (msg: string) => {
   if (/invalid login credentials/i.test(msg)) return "E-mail ou senha incorretos.";
   if (/password/i.test(msg) && /(6|8|characters|weak)/i.test(msg))
     return "Senha fraca: use pelo menos 8 caracteres, com letras e números.";
+  if (/different from the old/i.test(msg)) return "Use uma senha diferente da antiga.";
   if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail antes de entrar.";
   if (/rate|too many/i.test(msg)) return "Muitas tentativas. Espere um pouco.";
   return "Não deu pra entrar agora. Tente de novo.";
@@ -126,4 +128,17 @@ export function useSession() {
     return () => data.subscription.unsubscribe();
   }, []);
   return { session, ready };
+}
+
+// Same redirect URL as the login link (already allowed in Supabase); /entrar sees type=recovery in the #fragment.
+export async function sendPasswordReset(email: string) {
+  const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: Linking.createURL("/entrar", { queryParams: { metodo: "link" } }),
+  });
+  if (error) throw new Error(authError(error.message));
+}
+
+export async function setNewPassword(password: string) {
+  const { error } = await supabase().auth.updateUser({ password });
+  if (error) throw new Error(authError(error.message));
 }

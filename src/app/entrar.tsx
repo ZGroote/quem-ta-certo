@@ -7,7 +7,9 @@ import {
   codeLoginEnabled,
   sendCode,
   sendLink,
+  sendPasswordReset,
   sessionFromUrl,
+  setNewPassword,
   signInWithPassword,
   signUpWithPassword,
   verifyCode,
@@ -29,6 +31,7 @@ export default function Entrar() {
   const [modo, setModo] = useState<Modo>("criar");
   const [password, setPassword] = useState("");
   const [info, setInfo] = useState("");
+  const [recovery, setRecovery] = useState(false);
 
   // only internal paths: an external URL in ?volta= would be an open redirect
   const goBack = () =>
@@ -44,6 +47,11 @@ export default function Entrar() {
     attempt.then(
       (r) => {
         if (r === "ok") goBack();
+        if (r === "recovery") {
+          setFromLink(false);
+          setLoading(false);
+          setRecovery(true);
+        }
       },
       (e) => {
         setFromLink(true);
@@ -105,6 +113,53 @@ export default function Entrar() {
       setError(e instanceof Error ? e.message : "Não deu pra entrar agora.");
       setLoading(false);
     }
+  }
+
+  async function forgot() {
+    setError("");
+    setInfo("");
+    if (!email.trim()) return setError("Digite seu e-mail acima.");
+    setLoading(true);
+    try {
+      await sendPasswordReset(email);
+      setInfo(`Enviamos um link pra ${email} (em inglês, "Reset Password"). Abra neste aparelho. Confira o spam.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não deu pra enviar o e-mail.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function savePassword() {
+    setError("");
+    if (password.length < 8) return setError("A senha precisa ter pelo menos 8 caracteres.");
+    setLoading(true);
+    try {
+      await setNewPassword(password);
+      goBack();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não deu pra salvar a senha.");
+      setLoading(false);
+    }
+  }
+
+  if (recovery) {
+    return (
+      <Screen>
+        <Title>Nova senha</Title>
+        <Field
+          label="Nova senha (mín. 8 caracteres)"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+          onSubmitEditing={() => void savePassword()}
+        />
+        <Button label="Salvar e entrar" loading={loading} onPress={() => void savePassword()} />
+        <ErrorText>{error}</ErrorText>
+      </Screen>
+    );
   }
 
   if (fromLink) {
@@ -194,6 +249,9 @@ export default function Entrar() {
             loading={loading}
             onPress={() => void withPassword()}
           />
+          {modo === "entrar" && (
+            <Button label="Esqueci minha senha" variant="ghost" onPress={() => void forgot()} />
+          )}
           {info ? <Muted>{info}</Muted> : null}
         </>
       ) : (
