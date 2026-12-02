@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import { JudgingOverlay } from "@/components/motion";
+import { CharacterPicker, Judge, loadPreferredCharacter } from "@/components/Mascots";
 import { Pill } from "@/components/motion";
 import { createCase, unlockJudge } from "@/lib/api";
 import { useBilling } from "@/lib/billing";
@@ -20,6 +21,7 @@ import {
   COSTS,
   isPremiumJudge,
   type Tier,
+  type CharacterId,
 } from "@/lib/types";
 import { colors, fonts, radius } from "@/lib/theme";
 
@@ -40,6 +42,11 @@ export default function Novo() {
   const [tier, setTier] = useState<Tier>("padrao");
   const [juryTech, setJuryTech] = useState(false);
   const { session, ready } = useSession();
+  const [charA, setCharA] = useState<CharacterId>("deboa");
+  const [charB, setCharB] = useState<CharacterId>("tantofaz");
+  useEffect(() => {
+    void loadPreferredCharacter().then((c) => c && setCharA(c));
+  }, []);
   function next() {
     setError("");
     if (step === 1 && (!title.trim() || !nameA.trim() || !nameB.trim()))
@@ -63,6 +70,8 @@ export default function Novo() {
         ...(mode === "rapido" ? { storyB } : {}),
         tier,
         juryTech,
+        charA,
+        ...(mode === "rapido" ? { charB } : {}),
       });
       const c = result.case;
       const entry = {
@@ -93,9 +102,9 @@ export default function Novo() {
   if (!session) {
     return (
       <Screen center>
-        <Text style={{ fontSize: 56, textAlign: "center" }} accessibilityElementsHidden>
-          ⚖️
-        </Text>
+        <View style={{ alignItems: "center" }} accessibilityElementsHidden>
+          <Judge judge="serio" size={90} />
+        </View>
         <Title accent="caso">Entre pra abrir seu</Title>
         <Muted>
           Com a conta, seus casos ficam salvos, você acompanha o veredito e pode publicar no Tribunal do Povo.
@@ -129,6 +138,8 @@ export default function Novo() {
             />
             <Field label="Seu nome" value={nameA} onChangeText={setNameA} maxLength={LIMITS.name} />
             <Field label="Nome da outra pessoa" value={nameB} onChangeText={setNameB} maxLength={LIMITS.name} />
+            <Heading>Seu personagem</Heading>
+            <CharacterPicker value={charA} onChange={setCharA} remember />
             <Heading>Qual é a treta?</Heading>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {CATEGORIES.map((x) => (
@@ -165,13 +176,16 @@ export default function Novo() {
                       borderRadius: radius.lg,
                       borderWidth: on ? 2 : 1,
                       borderColor: on ? colors.accent : colors.border,
-                      backgroundColor: on ? "rgba(176,124,255,0.14)" : colors.card,
+                      backgroundColor: on ? colors.win : colors.card,
                       gap: 4,
                     }}
                   >
-                    <Text style={{ fontFamily: fonts.extrabold, fontSize: 15, color: colors.text }}>
-                      {x.emoji} {x.label}
-                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <Judge judge={x.id} size={40} />
+                      <Text style={{ fontFamily: fonts.black, fontSize: 13, color: colors.text, textTransform: "uppercase", flexShrink: 1 }}>
+                        {x.label}
+                      </Text>
+                    </View>
                     {premium && !unlocked && <Pill label={`${COSTS.unlockJudge} créditos`} tone="warning" />}
                     {premium && info?.plus && <Pill label="Plus" tone="success" />}
                     <Text
@@ -222,7 +236,7 @@ export default function Novo() {
                       borderRadius: radius.lg,
                       borderWidth: on ? 2 : 1,
                       borderColor: on ? colors.accent : colors.border,
-                      backgroundColor: on ? "rgba(176,124,255,0.14)" : colors.card,
+                      backgroundColor: on ? colors.win : colors.card,
                       gap: 4,
                     }}
                   >
@@ -259,6 +273,8 @@ export default function Novo() {
                 <Muted>
                   {storyB.length}/{LIMITS.story}
                 </Muted>
+                <Heading>Personagem de {nameB || "outra pessoa"}</Heading>
+                <CharacterPicker value={charB} onChange={setCharB} />
               </>
             )}
             <Card>

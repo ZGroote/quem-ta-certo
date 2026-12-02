@@ -7,6 +7,7 @@ import { Button, Muted, Screen, Title } from "@/components/ui";
 import { fetchPublic } from "@/lib/api";
 import { siteMeta } from "@/lib/meta";
 import { useNotifications } from "@/lib/notifications";
+import { Judge } from "@/components/Mascots";
 import { colors, fonts, radius } from "@/lib/theme";
 import type { CaseSummary } from "@/lib/types";
 
@@ -105,12 +106,9 @@ export default function HomeScreen() {
       ) : null}
 
       <View style={s.hero}>
-        <Animated.Text
-          style={[s.scale, { transform: [{ translateY: floatY }] }]}
-          accessibilityLabel="Balança da justiça"
-        >
-          ⚖️
-        </Animated.Text>
+        <Animated.View style={{ transform: [{ translateY: floatY }] }} accessibilityLabel="Juiz mascote com martelo">
+          <Judge full size={96} />
+        </Animated.View>
         <Title accent="Certo?">Quem Tá</Title>
         <Muted>Você discute. A gente julga.</Muted>
       </View>
@@ -125,7 +123,7 @@ export default function HomeScreen() {
         Toda treta tem <Text style={s.taglineAccent}>dois lados.</Text>
       </Text>
 
-      <Button label="⚖️ Abrir meu caso" onPress={() => router.push("/novo" as Href)} />
+      <Button label="Abrir uma treta" onPress={() => router.push("/novo" as Href)} />
 
       <View style={s.section}>
         <SectionLabel>Como funciona</SectionLabel>
@@ -173,8 +171,8 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: radius.lg,
-    backgroundColor: "rgba(176, 124, 255, 0.16)",
-    borderWidth: 1,
+    backgroundColor: colors.card,
+    borderWidth: 2,
     borderColor: colors.accent,
   },
   noticeTitle: {
@@ -243,7 +241,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.lg,
     paddingVertical: 12,
@@ -259,10 +257,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
   },
-  trendingLabel: { color: "#FACC15", fontFamily: fonts.black, fontSize: 11, letterSpacing: 1 },
+  trendingLabel: { color: colors.sideA, fontFamily: fonts.black, fontSize: 11, letterSpacing: 1 },
   trendingTitle: { flex: 1, color: colors.text, fontFamily: fonts.bold, fontSize: 14 },
   trendingArrow: { color: colors.muted, fontFamily: fonts.black, fontSize: 20 },
   footer: {

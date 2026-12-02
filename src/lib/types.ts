@@ -18,6 +18,18 @@ export const JUDGES = [
   { id: "romantico", label: "Romântico", emoji: "💘", desc: "Cupido de toga: tudo acaba em declaração.", premium: true },
   { id: "sarcastico", label: "Sarcástico", emoji: "🙄", desc: "Ironia fina: elogia criticando.", premium: true },
 ] as const;
+// Playable characters: each side picks one; the verdict % decides how they react (see VerdictScene).
+export const CHARACTERS = [
+  { id: "malandro", label: "Malandro", desc: "Provocador" },
+  { id: "esquentado", label: "Esquentado", desc: "Competitivo" },
+  { id: "santinho", label: "Santinho", desc: "Inocente" },
+  { id: "tantofaz", label: "Tanto Faz", desc: "Despreocupado" },
+  { id: "emocionado", label: "Emocionado", desc: "Sentimental" },
+  { id: "deboa", label: "De Boa", desc: "Confiante" },
+] as const;
+export type CharacterId = (typeof CHARACTERS)[number]["id"];
+export const asCharacter = (v: unknown): CharacterId | null => (CHARACTERS.some((c) => c.id === v) ? (v as CharacterId) : null);
+
 export const isPremiumJudge = (id: string) => JUDGES.some((j) => j.id === id && "premium" in j && j.premium);
 
 // ---- Monetization (structure; payments run in test mode until a provider is connected) ----
@@ -79,6 +91,8 @@ export type PublicCase = {
   mode: ModeId;
   nameA: string;
   nameB: string;
+  charA: CharacterId | null;
+  charB: CharacterId | null;
   status: CaseStatus;
   createdAt: string;
   storyA?: string; // only once judged

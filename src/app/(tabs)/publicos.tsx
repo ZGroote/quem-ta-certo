@@ -6,6 +6,7 @@ import CaseListItem from "@/components/CaseListItem";
 import { FadeIn } from "@/components/motion";
 import { fetchPublic } from "@/lib/api";
 import type { CaseSummary } from "@/lib/types";
+import { colors } from "@/lib/theme";
 
 type Sort = "engracados" | "recentes";
 export default function Publicos() {
@@ -56,9 +57,9 @@ export default function Publicos() {
             gap: 12,
             padding: 24,
             borderRadius: 24,
-            backgroundColor: "#17131F",
-            borderWidth: 1,
-            borderColor: "#2A2433",
+            backgroundColor: colors.card,
+            borderWidth: 2,
+            borderColor: colors.border,
           }}
         >
           <Muted>⚖️</Muted>

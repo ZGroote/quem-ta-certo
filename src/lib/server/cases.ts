@@ -53,6 +53,8 @@ export function toPublic(r: CaseRow): PublicCase {
     mode: r.mode,
     nameA: r.name_a,
     nameB: r.name_b,
+    charA: r.char_a ?? null,
+    charB: r.char_b ?? null,
     status: r.status,
     createdAt: r.created_at ?? "",
     ...(judged && { storyA: r.story_a, storyB: r.story_b ?? "", verdict: r.verdict ?? undefined }),

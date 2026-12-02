@@ -11,6 +11,8 @@ export type CaseRow = {
   mode: ModeId;
   name_a: string;
   name_b: string;
+  char_a?: import("../types").CharacterId | null;
+  char_b?: import("../types").CharacterId | null;
   story_a: string;
   story_b: string | null;
   invite_token: string;

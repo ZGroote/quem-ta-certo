@@ -106,11 +106,11 @@ export function SplitBar({
 
 // Small status tag.
 const TONES = {
-  accent: { bg: "rgba(176,124,255,0.16)", fg: colors.accent },
-  success: { bg: "rgba(34,160,75,0.16)", fg: "#4ADE80" },
-  warning: { bg: "rgba(250,204,21,0.14)", fg: "#FACC15" },
-  danger: { bg: "rgba(200,52,63,0.18)", fg: "#FF8A93" },
-  muted: { bg: "rgba(154,147,168,0.14)", fg: colors.muted },
+  accent: { bg: "#E3E7FF", fg: colors.accent },
+  success: { bg: colors.win, fg: colors.text },
+  warning: { bg: "#FFE9A8", fg: "#7A5A00" },
+  danger: { bg: "#FFD9D3", fg: "#C0342A" },
+  muted: { bg: "rgba(25,25,25,0.08)", fg: colors.muted },
 };
 export function Pill({ label, tone = "accent" }: { label: string; tone?: keyof typeof TONES }) {
   const t = TONES[tone];
@@ -176,8 +176,8 @@ export function JudgingOverlay({ visible }: { visible: boolean }) {
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  name: { fontFamily: fonts.extrabold, fontSize: 15, flexShrink: 1 },
-  track: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.border },
+  name: { fontFamily: fonts.black, fontSize: 16, flexShrink: 1 },
+  track: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.border, borderWidth: 2, borderColor: colors.border },
   pill: { alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   pillText: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 0.3 },
   section: { color: colors.muted, fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 1.2, marginTop: 8 },
@@ -188,7 +188,7 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 50,
-    backgroundColor: "rgba(14,11,22,0.96)",
+    backgroundColor: "rgba(255,215,75,0.97)",
     alignItems: "center",
     justifyContent: "center",
     gap: 18,

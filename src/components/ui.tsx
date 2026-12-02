@@ -1,7 +1,6 @@
 // Shared UI primitives. Keep screens built from these so the look stays consistent on iOS, Android and web.
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,17 +12,14 @@ import {
 import { useContext } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { colors, fonts, radius } from "@/lib/theme";
+import { colors, fonts, hardShadow, radius } from "@/lib/theme";
 
-// Pre-blurred PNG instead of a huge boxShadow blur: same look, no expensive repaint while things animate or scroll.
-export const GLOW = require("../../assets/images/glow.png");
 
 export function Screen({ children, center }: { children: React.ReactNode; center?: boolean }) {
   // Under a stack header the header already covers the top inset; tab screens have no header.
   const hasHeader = (useContext(HeaderHeightContext) ?? 0) > 0;
   return (
     <SafeAreaView style={s.screen} edges={hasHeader ? ["left", "right"] : ["top", "left", "right"]}>
-      <Image source={GLOW} pointerEvents="none" style={s.glow} />
       <ScrollView
         contentContainerStyle={[s.content, center && s.center]}
         keyboardShouldPersistTaps="handled"
@@ -76,8 +72,8 @@ export function Button({
       style={({ pressed }) => [s.btn, variant === "ghost" && s.btnGhost, (pressed || off) && { opacity: 0.6 }]}
     >
       <View style={s.btnRow}>
-        {loading ? <ActivityIndicator color={colors.text} /> : null}
-        <Text style={s.btnText}>{label}</Text>
+        {loading ? <ActivityIndicator color={variant === "ghost" ? colors.text : colors.onAccent} /> : null}
+        <Text style={[s.btnText, variant === "ghost" && { color: colors.text }]}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -91,7 +87,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       onPress={onPress}
       style={[s.chip, selected && s.chipOn]}
     >
-      <Text style={s.chipText}>{label}</Text>
+      <Text style={[s.chipText, selected && { color: colors.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -121,40 +117,41 @@ export const ErrorText = ({ children }: { children?: string | null }) =>
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  // Soft purple light at the top, like the demo (see GLOW).
-  glow: { position: "absolute", top: -320, alignSelf: "center", width: 760, height: 580 },
   content: { flexGrow: 1, padding: 20, paddingBottom: 48 },
   center: { justifyContent: "center" },
   column: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },
-  title: { color: colors.text, fontSize: 30, fontFamily: fonts.black, textAlign: "center", lineHeight: 36 },
+  title: { color: colors.text, fontSize: 28, fontFamily: fonts.black, textAlign: "center", lineHeight: 32, textTransform: "uppercase" },
   muted: { color: colors.muted, fontSize: 15, fontFamily: fonts.semibold, textAlign: "center", lineHeight: 21 },
   btn: {
     backgroundColor: colors.accentStrong,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
+    borderWidth: 2.5,
+    borderColor: colors.border,
+    boxShadow: hardShadow(),
     paddingVertical: 16,
     alignItems: "center",
     minHeight: 52,
     justifyContent: "center",
   },
-  btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.border },
+  btnGhost: { backgroundColor: colors.card },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   heading: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
   body: { color: colors.text, fontSize: 15, lineHeight: 22, opacity: 0.92, fontFamily: fonts.regular },
-  btnText: { color: colors.text, fontSize: 17, fontFamily: fonts.extrabold },
+  btnText: { color: colors.onAccent, fontSize: 16, fontFamily: fonts.black, textTransform: "uppercase" },
   chip: {
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  chipOn: { backgroundColor: colors.accentStrong, borderColor: colors.accent },
+  chipOn: { backgroundColor: colors.accentStrong, borderColor: colors.border },
   chipText: { color: colors.text, fontFamily: fonts.bold },
-  label: { color: colors.muted, fontSize: 13, fontFamily: fonts.bold },
+  label: { color: colors.text, fontSize: 12, fontFamily: fonts.mono, textTransform: "uppercase", letterSpacing: 0.5 },
   input: {
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.md,
     color: colors.text,
@@ -164,11 +161,12 @@ const s = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.lg,
+    boxShadow: hardShadow(),
     padding: 16,
     gap: 12,
   },
-  error: { color: "#FF8A93", textAlign: "center", fontFamily: fonts.bold },
+  error: { color: "#C0342A", textAlign: "center", fontFamily: fonts.bold },
 });

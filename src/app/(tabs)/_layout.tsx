@@ -19,12 +19,13 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.muted,
         // native adds the home-indicator inset itself; web needs explicit room for icon + label
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
+          borderTopWidth: 2.5,
           ...(Platform.OS === "web" && { height: 68, paddingTop: 6, paddingBottom: 10 }),
         },
         tabBarLabelStyle: { fontFamily: fonts.semibold },
@@ -48,10 +49,10 @@ export default function TabsLayout() {
                 backgroundColor: colors.accentStrong,
                 alignItems: "center",
                 justifyContent: "center",
-                boxShadow: `0 4px 16px ${colors.accentStrong}`,
+                boxShadow: `3px 3px 0 ${colors.sideA}`,
               }}
             >
-              <Text style={{ color: colors.text, fontSize: 26, lineHeight: 28, fontFamily: fonts.bold }}>+</Text>
+              <Text style={{ color: colors.onAccent, fontSize: 26, lineHeight: 28, fontFamily: fonts.bold }}>+</Text>
             </View>
           ),
         }}
@@ -68,7 +69,7 @@ export default function TabsLayout() {
           title: "Meus casos",
           tabBarIcon: icon("📜"),
           tabBarBadge: unread > 0 ? unread : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.sideB, color: colors.text, fontFamily: fonts.bold },
+          tabBarBadgeStyle: { backgroundColor: colors.sideA, color: colors.text, fontFamily: fonts.bold },
         }}
       />
       <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("👤") }} />

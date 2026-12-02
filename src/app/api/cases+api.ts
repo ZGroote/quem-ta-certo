@@ -4,10 +4,10 @@ import { requireUser } from "@/lib/server/auth";
 import { takeJudgeSlot } from "@/lib/server/ratelimit";
 import { canUseJudge, grant, isPlus, spend } from "@/lib/server/billing";
 import { categories, HttpError, judgeIds, LIMITS, modeIds, newToken, oneOf, route, text, toPublic } from "@/lib/server/cases";
-import { COSTS } from "@/lib/types";
+import { asCharacter, COSTS } from "@/lib/types";
 
 // POST /api/cases -> { case, ownerToken, inviteToken? }   (login required; answering an invite is not)
-// body: { title, category, judge, mode, nameA, nameB, storyA, storyB?, tier?: "padrao"|"premium", juryTech?: boolean }
+// body: { title, category, judge, mode, nameA, nameB, storyA, storyB?, charA?, charB?, tier?: "padrao"|"premium", juryTech?: boolean }
 // "rapido": creator tells both sides, judged right away. "duelo": returns an invite token for the other side.
 // Credits for premium / júri técnico are charged here (duelo: charged now, used when the other side answers)
 // and refunded if the AI call fails.
@@ -24,6 +24,10 @@ export const POST = route(async (request: Request) => {
     name_b: text(b.nameB, "Nome da outra pessoa", LIMITS.name),
     story_a: text(b.storyA, "Sua versão", LIMITS.story, { multiline: true }),
   };
+  // only sent when picked (duelo: the other side picks theirs when answering)
+  const charA = asCharacter(b.charA);
+  const charB = mode === "rapido" ? asCharacter(b.charB) : null;
+  Object.assign(base, charA && { char_a: charA }, charB && { char_b: charB });
   const tier = b.tier === "premium" ? ("premium" as const) : ("padrao" as const);
   const wantsJury = b.juryTech === true;
   if (!(await canUseJudge(user.id, user.profile, base.judge))) {

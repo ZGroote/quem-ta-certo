@@ -1,7 +1,7 @@
 // Client-side calls to our API routes. Relative URLs work on web; native resolves them via the expo-router `origin`.
 // Sends the login token when there is one (login is optional).
 import { accessToken } from "./auth";
-import type { AdminData, AppNotification, BillingInfo, CaseSummary, CaseView, JudgeId, MeData, Profile, ProductId, PublicCase, Role, Tier } from "./types";
+import type { AdminData, AppNotification, BillingInfo, CaseSummary, CharacterId, CaseView, JudgeId, MeData, Profile, ProductId, PublicCase, Role, Tier } from "./types";
 
 async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const token = await accessToken();
@@ -29,6 +29,8 @@ export type NewCase = {
   storyB?: string;
   tier?: Tier; // "premium" costs credits
   juryTech?: boolean; // júri técnico: 3 AI judges vote (costs credits, free on Plus)
+  charA?: CharacterId;
+  charB?: CharacterId; // rapido only
 };
 
 // Tokens: `t` = invite token (side B), `dono` = owner token (side A), `juri` = jury link (friends vote).
@@ -42,8 +44,8 @@ export const fetchCase = (id: string, tokens: CaseTokens = {}) => {
   return call<CaseView>(`/api/cases/${id}${qs ? `?${qs}` : ""}`);
 };
 
-export const answerCase = (id: string, token: string, storyB: string) =>
-  call<{ case: PublicCase }>(`/api/cases/${id}`, { json: { token, storyB } });
+export const answerCase = (id: string, token: string, storyB: string, charB?: CharacterId) =>
+  call<{ case: PublicCase }>(`/api/cases/${id}`, { json: { token, storyB, charB } });
 
 export const setPublic = (id: string, tokens: CaseTokens, isPublic: boolean) =>
   call<{ case: PublicCase }>(`/api/cases/${id}/publish`, { json: { ...tokens, public: isPublic } });

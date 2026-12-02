@@ -4,7 +4,7 @@ import { currentUser } from "@/lib/server/auth";
 import { takeJudgeSlot } from "@/lib/server/ratelimit";
 import { notify } from "@/lib/server/notify";
 import { HttpError, LIMITS, roleOf, route, text, toPublic, visiblyPublic } from "@/lib/server/cases";
-import type { CaseView } from "@/lib/types";
+import { asCharacter, type CaseView } from "@/lib/types";
 
 async function load(id: string) {
   const row = await getCase(id);
@@ -38,7 +38,7 @@ export const GET = route(async (request: Request, { id }: Record<string, string>
   return Response.json(view);
 });
 
-// POST /api/cases/:id { token, storyB } -> { case }  (the invited side answers without an account, then the judge rules)
+// POST /api/cases/:id { token, storyB, charB? } -> { case }  (the invited side answers without an account, then the judge rules)
 export const POST = route(async (request: Request, { id }: Record<string, string>) => {
   const b = await request.json().catch(() => ({}));
   const row = await load(id);
@@ -56,6 +56,7 @@ export const POST = route(async (request: Request, { id }: Record<string, string
   ]);
   const saved = await completeCase(id, {
     story_b,
+    ...(asCharacter(b.charB) && { char_b: asCharacter(b.charB) }),
     verdict,
     status: "julgado",
     answerer_id: user && !user.profile.banned ? user.id : null,

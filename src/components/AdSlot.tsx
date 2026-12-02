@@ -11,7 +11,7 @@ export default function AdSlot({ placement: _placement }: { placement: "julgando
       accessibilityLabel="Publicidade"
       style={{
         height: 90,
-        borderWidth: 1,
+        borderWidth: 2,
         borderStyle: "dashed",
         borderColor: colors.border,
         borderRadius: radius.lg,

@@ -3,13 +3,9 @@ import { Platform, Pressable, Text } from "react-native";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  Nunito_900Black,
-} from "@expo-google-fonts/nunito";
+import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
+import { BowlbyOne_400Regular } from "@expo-google-fonts/bowlby-one";
+import { IBMPlexMono_500Medium } from "@expo-google-fonts/ibm-plex-mono";
 import { StatusBar } from "expo-status-bar";
 import { colors, fonts } from "@/lib/theme";
 
@@ -17,7 +13,7 @@ import { colors, fonts } from "@/lib/theme";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const [fontsLoaded] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold, BowlbyOne_400Regular, IBMPlexMono_500Medium });
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded]);
@@ -25,7 +21,7 @@ export default function RootLayout() {
   if (!fontsLoaded && Platform.OS !== "web") return null;
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: colors.bg },
@@ -38,7 +34,7 @@ export default function RootLayout() {
           headerLeft: ({ canGoBack }) =>
             canGoBack ? undefined : (
               <Pressable accessibilityRole="link" onPress={() => router.replace("/")} hitSlop={12} style={{ marginRight: 12 }}>
-                <Text style={{ color: colors.accent, fontFamily: fonts.extrabold, fontSize: 16 }}>⚖️ Início</Text>
+                <Text style={{ color: colors.accent, fontFamily: fonts.extrabold, fontSize: 16 }}>Início</Text>
               </Pressable>
             ),
         }}

@@ -11,10 +11,10 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
-        <meta name="theme-color" content="#0E0B16" />
+        <meta name="theme-color" content="#FFD74B" />
         {headNodes}
         <ScrollViewStyleReset />
-        {/* dark background + scrolling without a visible scrollbar (user preference) */}
+        {/* yellow background + scrolling without a visible scrollbar (user preference) */}
         <style
           dangerouslySetInnerHTML={{
             __html:

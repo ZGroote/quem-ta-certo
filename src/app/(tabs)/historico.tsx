@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/motion";
 import { fetchCase } from "@/lib/api";
 import { getHistory, caseHref } from "@/lib/history";
 import type { CaseSummary, HistoryEntry } from "@/lib/types";
+import { colors } from "@/lib/theme";
 
 type Row = { entry: HistoryEntry; summary?: CaseSummary; failed?: boolean };
 export default function Historico() {
@@ -98,7 +99,7 @@ export default function Historico() {
 function ViewPlaceholder() {
   return (
     <View
-      style={{ height: 150, borderRadius: 24, backgroundColor: "#25202E", borderWidth: 1, borderColor: "#373041" }}
+      style={{ height: 150, borderRadius: 24, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.border, opacity: 0.5 }}
     />
   );
 }

@@ -9,6 +9,8 @@ import AdSlot from "@/components/AdSlot";
 import { FadeIn, JudgingOverlay, Pill, SplitBar } from "@/components/motion";
 import { Body, Button, Card, Chip, ErrorText, Field, Heading, Muted, Screen, Title } from "@/components/ui";
 import VerdictCard from "@/components/VerdictCard";
+import VerdictScene from "@/components/VerdictScene";
+import { CharacterPicker, loadPreferredCharacter } from "@/components/Mascots";
 import {
   answerCase,
   fetchCase,
@@ -23,7 +25,7 @@ import { useSession } from "@/lib/auth";
 import { addToHistory, deviceKey } from "@/lib/history";
 import { shareVerdict } from "@/lib/share";
 import { colors, fonts, radius } from "@/lib/theme";
-import { JUDGES, REPORT_REASONS, type CaseView, type PublicCase, type Role } from "@/lib/types";
+import { JUDGES, REPORT_REASONS, type CaseView, type CharacterId, type PublicCase, type Role } from "@/lib/types";
 
 const native = Platform.OS !== "web";
 
@@ -69,6 +71,10 @@ export default function Caso() {
   const [notFound, setNotFound] = useState(false);
   const [sending, setSending] = useState(false);
   const [story, setStory] = useState("");
+  const [charB, setCharB] = useState<CharacterId>("tantofaz");
+  useEffect(() => {
+    void loadPreferredCharacter().then((x) => x && setCharB(x));
+  }, []);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [juryCopied, setJuryCopied] = useState(false);
@@ -178,7 +184,7 @@ export default function Caso() {
     setSending(true);
     setError("");
     try {
-      const result = await answerCase(id, t ?? "", story);
+      const result = await answerCase(id, t ?? "", story, charB);
       await addToHistory({
         id: result.case.id,
         title: result.case.title,
@@ -346,6 +352,8 @@ export default function Caso() {
               <Card>
                 <Muted>{c.title}</Muted>
                 <Field label="Sua versão" multiline value={story} onChangeText={setStory} />
+                <Heading>Seu personagem</Heading>
+                <CharacterPicker value={charB} onChange={setCharB} remember />
                 <ErrorText>{error}</ErrorText>
                 <Button
                   label={sending ? "🔨 Preparando o veredito..." : "⚖️ Enviar minha versão"}
@@ -460,21 +468,13 @@ export default function Caso() {
         {showVerdict && c.verdict ? (
           <>
             <FadeIn delay={0}>
-              <View style={s.cardWrap}>
-                <VerdictCard ref={cardRef} c={c} />
-              </View>
+              <VerdictScene c={c} />
             </FadeIn>
 
             <FadeIn delay={80}>
-              <Card>
-                <SplitBar
-                  nameA={c.nameA}
-                  nameB={c.nameB}
-                  pctA={Math.max(0, Math.min(100, Math.round(c.verdict.pctA)))}
-                  animate
-                  height={14}
-                />
-              </Card>
+              <View style={s.cardWrap}>
+                <VerdictCard ref={cardRef} c={c} />
+              </View>
             </FadeIn>
 
             <FadeIn delay={160}>
@@ -691,7 +691,7 @@ const s = StyleSheet.create({
   },
   linkBox: {
     backgroundColor: colors.bg,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.md,
     padding: 14,
@@ -724,7 +724,7 @@ const s = StyleSheet.create({
   juryTechItem: {
     backgroundColor: colors.bg,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     padding: 12,
     gap: 6,
@@ -757,7 +757,7 @@ const s = StyleSheet.create({
   },
   verdictCard: {
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.lg,
     padding: 16,
@@ -772,11 +772,11 @@ const s = StyleSheet.create({
     borderLeftColor: colors.sideB,
   },
   cardVeredito: {
-    backgroundColor: "rgba(176, 124, 255, 0.12)",
+    backgroundColor: colors.card,
     borderColor: colors.accent,
   },
   cardSentenca: {
-    borderColor: "#FACC15",
+    borderColor: colors.border,
   },
   cardSugestao: {
     borderColor: colors.sideA,

@@ -469,7 +469,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
   },
   editIcon: {
@@ -492,9 +492,9 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.accent,
-    backgroundColor: colors.glow,
+    backgroundColor: colors.win,
   },
   adminBadgeText: {
     color: colors.text,
@@ -576,7 +576,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: radius.md,
     backgroundColor: colors.bg,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.accent,
   },
   badgeLocked: {
